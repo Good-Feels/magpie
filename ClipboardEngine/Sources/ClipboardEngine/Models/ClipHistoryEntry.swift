@@ -12,6 +12,9 @@ public struct ClipHistoryEntry: Identifiable, Equatable, Sendable, FetchableReco
     public let sourceAppBundleID: String?
     public let sourceAppName: String?
     public let isPinned: Bool
+    public let pinName: String?
+    public let linkTitle: String?
+    public let link: ClipLink?
     public let createdAt: Date
 
     // Keep SQLite's stored value for the page boundary, including its precision.
@@ -26,6 +29,9 @@ public struct ClipHistoryEntry: Identifiable, Equatable, Sendable, FetchableReco
         sourceAppBundleID = row["sourceAppBundleID"]
         sourceAppName = row["sourceAppName"]
         isPinned = row["isPinned"]
+        pinName = row["pinName"]
+        linkTitle = row["linkTitle"]
+        link = ClipLink(row["linkCandidate"])
         createdAt = row["createdAt"]
         sortTimestamp = row["createdAt"]
 

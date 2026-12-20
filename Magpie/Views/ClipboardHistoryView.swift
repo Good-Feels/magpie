@@ -9,7 +9,17 @@ struct ClipboardHistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             // ── Search Bar ──────────────────────────────────────────
-            SearchBar(text: $appState.searchText)
+            if let pin = appState.editingPin {
+                PinEditor(entry: pin).id(pin.id)
+            } else {
+                SearchBar(text: $appState.searchText)
+            }
+            if let message = appState.historyMessage {
+                HStack {
+                    Text(message).font(.caption)
+                    Button("Dismiss") { appState.historyMessage = nil }.buttonStyle(.link)
+                }.padding(.bottom, 6)
+            }
 
             Divider()
 
@@ -112,6 +122,13 @@ struct ClipboardHistoryView: View {
             .help("Settings")
 
             Spacer()
+            if appState.editingPin == nil && !appState.historyEntries.isEmpty {
+                Text(appState.canPaste ? "↑↓ Select   ↩ Paste   ⌘↩ Copy" : "↑↓ Select   ↩ Copy   Esc Close")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help("Set up direct paste in Settings → Shortcuts.")
+            }
+            Spacer()
 
             Button {
                 AppSessionDiagnostics.shared.markIntentionalQuit()
@@ -134,10 +151,43 @@ struct ClipboardHistoryView: View {
     }
 }
 
+private struct PinEditor: View {
+    @EnvironmentObject private var appState: AppState
+    let entry: ClipHistoryEntry
+    @State private var name = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack {
+            TextField("Pin name", text: $name)
+                .focused($focused)
+                .onSubmit { save() }
+                .onChange(of: name) { name = String($0.prefix(80)) }
+            Button("Cancel") { appState.editingPin = nil }
+            Button(isEmpty ? "Remove Name" : "Save") { save() }
+                .disabled(isEmpty && entry.pinName == nil)
+        }
+        .padding(10)
+        .onAppear { name = entry.pinName ?? ""; focused = true }
+    }
+    private var isEmpty: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private func save() {
+        if !isEmpty || entry.pinName != nil { appState.savePinName(name) }
+    }
+}
+
 struct ClipHistoryList: View {
     @EnvironmentObject private var appState: AppState
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list.onChange(of: appState.selectedHistoryID) { id in
+                if let id { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    private var list: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(appState.historyEntries) { entry in
@@ -145,6 +195,11 @@ struct ClipHistoryList: View {
                         ClipItemRow(
                             item: entry,
                             showCopied: appState.copiedItemID == entry.id,
+                            selected: appState.selectedHistoryID == entry.id,
+                            fetchingTitle: appState.fetchingTitleID == entry.id,
+                            onName: { appState.editingPin = entry },
+                            onFetchTitle: entry.link?.canRequestTitle == true && appState.fetchingTitleID == nil
+                                ? { appState.fetchTitle(for: entry) } : nil,
                             onSelect: { appState.copyToClipboard(id: entry.id) },
                             onDelete: { appState.deleteClip(id: entry.id) },
                             onTogglePin: { appState.togglePin(id: entry.id) },
@@ -165,10 +220,11 @@ struct ClipHistoryList: View {
                         .task(id: appState.isRefreshingHistory) {
                             appState.loadMoreHistory(after: last)
                         }
-                        .id(last.id)
+                        .id("loading-\(last.id)")
                 }
             }
         }
+        .disabled(appState.editingPin != nil)
     }
 }
 

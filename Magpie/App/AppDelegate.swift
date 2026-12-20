@@ -24,6 +24,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var updateNoticeWindow: NSWindow?
     private var fallbackAnchorWindow: NSWindow?
     private var eventMonitor: Any?
+    private var historyKeyMonitor: Any?
+    private var pendingPaste: (target: NSRunningApplication, generation: Int)?
+    private let pasteDestination: @MainActor () -> NSRunningApplication?
+    private var pasteTask: Task<Void, Never>?
+    var historyWindow: NSWindow? { popover?.contentViewController?.view.window }
     private var persistenceActivity: NSObjectProtocol?
     private var diagnosticHeartbeatTimer: Timer?
     private var statusItemHealthTimer: Timer?
@@ -37,8 +42,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         self.init(appState: AppState())
     }
 
-    init(appState: AppState) {
+    init(appState: AppState, pasteDestination: @escaping @MainActor () -> NSRunningApplication? = { DirectPaste.destination() }) {
         self.appState = appState
+        self.pasteDestination = pasteDestination
         super.init()
     }
 
@@ -71,7 +77,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
 
         // Global hotkey: toggle popover from anywhere
-        migrateShortcutForKeyboardLayoutIfNeeded()
+        ShortcutLayoutRules.migrateHistoryShortcutIfNeeded()
         registerGlobalShortcut()
 
         let releaseNotes = Bundle.main.url(forResource: "ReleaseNotes", withExtension: "md")
@@ -117,6 +123,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if let monitor = eventMonitor {
             NSEvent.removeMonitor(monitor)
         }
+        if let historyKeyMonitor { NSEvent.removeMonitor(historyKeyMonitor) }
+        pasteTask?.cancel()
         if let observer = workspaceWakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
@@ -160,28 +168,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             diagnostics.record("application_reopen_ignored reason=no_visible_window")
         }
         return true
-    }
-
-    // MARK: - Shortcut Migration
-
-    /// Pre-1.0.10 builds stored the physical QWERTY-V shortcut for every
-    /// user. On non-QWERTY layouts (Dvorak, AZERTY, …) that key doesn't
-    /// type "v", so the hotkey the UI advertised never worked. One-time:
-    /// move a stored legacy default to the layout-aware one. Customized
-    /// shortcuts don't match the legacy default and are untouched.
-    private func migrateShortcutForKeyboardLayoutIfNeeded() {
-        let migratedKey = "didMigrateShortcutToKeyboardLayout"
-        guard !UserDefaults.standard.bool(forKey: migratedKey) else { return }
-        UserDefaults.standard.set(true, forKey: migratedKey)
-
-        guard ShortcutLayoutRules.shouldMigrateStoredShortcut(
-            stored: KeyboardShortcuts.getShortcut(for: .toggleClipboardHistory),
-            legacyDefault: .legacyPhysicalDefault,
-            layoutAwareDefault: .layoutAwareDefault
-        ) else { return }
-
-        KeyboardShortcuts.setShortcut(.layoutAwareDefault, for: .toggleClipboardHistory)
-        print("[Magpie] Migrated hotkey to layout-aware default: \(KeyboardShortcuts.Shortcut.layoutAwareDefault)")
     }
 
     // MARK: - Status Item (Menu Bar Icon)
@@ -276,7 +262,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover = NSPopover()
         popover.contentSize = NSSize(width: 360, height: 520)
         popover.behavior = .transient  // Dismiss when clicking outside
-        popover.animates = true
+        // A closing animation delays direct paste and can consume the next quick toggle.
+        popover.animates = false
 
         let contentView = ClipboardHistoryView()
             .environmentObject(appState)
@@ -292,6 +279,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard !popover.isShown else { return }
         appState.closeHistory()
         fallbackAnchorWindow?.orderOut(nil)
+        if let paste = pendingPaste {
+            pendingPaste = nil
+            pasteTask = Task { [weak self] in
+                await DirectPaste.deliver(to: paste.target) {
+                    self?.popover.isShown == false && self?.appState.pasteboardGeneration == paste.generation
+                }
+            }
+        }
     }
 
     @objc private func handleStatusItemClick() {
@@ -312,7 +307,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         // Refresh clipboard access state each time the popover opens
         appState.accessChecker.checkAccess()
-        appState.openHistory()
+        pasteTask?.cancel()
+        pendingPaste = nil
+        if let target = pasteDestination() {
+            appState.openHistory { [weak self] generation in
+                self?.pendingPaste = (target, generation)
+                self?.closePopover()
+            }
+        } else {
+            appState.openHistory()
+        }
 
         // When the menu bar is full, macOS pushes the status item's window
         // off-screen. Anchoring the popover to it would open the popover
@@ -380,6 +384,33 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // MARK: - Click-Outside Monitor
 
     private func setupEventMonitor() {
+        historyKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.popover.isShown, let window = self.historyWindow,
+                  (event.window ?? NSApp.keyWindow) === window,
+                  let action = HistoryKey(event),
+                  (window.firstResponder as? NSTextView)?.hasMarkedText() != true else { return event }
+            let state = self.appState
+            if state.editingPin != nil {
+                guard action == .cancel else { return event }
+                state.editingPin = nil
+                return nil
+            }
+            if action == .cancel {
+                state.searchText = ""
+                self.closePopover()
+                return nil
+            }
+            guard state.accessChecker.hasAccess, !state.historyEntries.isEmpty,
+                  !(window.firstResponder is NSButton) else { return event }
+            switch action {
+            case .move(let step): state.moveSelection(by: step)
+            case .confirm(let copyOnly):
+                if !event.isARepeat { state.confirmSelection(copyOnly: copyOnly) }
+            case .cancel: break
+            }
+            return nil
+        }
+
         // Close the popover when clicking outside of it
         eventMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]

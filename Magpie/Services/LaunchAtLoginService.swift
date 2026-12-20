@@ -18,6 +18,13 @@ extension LoginItemControlling {
     var legacyMainAppWasEnabled: Bool { false }
 }
 
+#if MAGPIE_APP_STORE
+struct SystemLoginItemControl: LoginItemControlling {
+    var status: SMAppService.Status { SMAppService.mainApp.status }
+    func register() throws { try SMAppService.mainApp.register() }
+    func unregister() throws { try SMAppService.mainApp.unregister() }
+}
+#else
 enum KeeperServiceConfiguration {
     static var agentPlistName: String {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.goodfeels.magpie"
@@ -71,6 +78,8 @@ struct SystemLoginItemControl: LoginItemControlling {
         }
     }
 }
+
+#endif
 
 /// Wraps `SMAppService` to manage the "Launch at Login" preference and
 /// the launchd-managed keeper that restores Magpie after forced exits.
@@ -272,6 +281,7 @@ final class LaunchAtLoginService: ObservableObject {
         Bundle.main.bundleURL.path.hasPrefix("/Applications/")
     }
 
+    #if !MAGPIE_APP_STORE
     func openApplicationsFolder() {
         NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: "/Applications")
     }
@@ -336,4 +346,5 @@ final class LaunchAtLoginService: ObservableObject {
             }
         }
     }
+    #endif
 }

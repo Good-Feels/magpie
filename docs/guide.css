@@ -11,7 +11,6 @@
 .intro .btn { display: inline-block; padding: .72rem 1.32rem; }
 .edition { font-size: .93rem; color: var(--ink-soft); margin-top: 1.6rem; max-width: 45ch; }
 kbd { white-space: nowrap; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: .88em; font-weight: 600; padding: .12rem .36rem; border: 1px solid #c7d1e3; border-radius: .35rem; background: #fbfcff; box-shadow: 0 1px #ced8e8; color: var(--ink); }
-.preview { white-space: nowrap; display: inline-block; background: #ebe6ff; color: #51408b; font: 700 .76rem/1.45 "Space Grotesk", sans-serif; padding: .14rem .48rem; border-radius: .38rem; vertical-align: middle; letter-spacing: .02em; }
 .practice { background: linear-gradient(140deg,#cdd3f4,#b9b9e5 72%,#d7cdee); border-radius: 1.6rem; padding: clamp(1.25rem,3vw,2.4rem); min-width: 0; border: 1px solid #adb6d955; }
 .practice-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .practice h2 { font-size: 1.34rem; line-height: 1.2; }
@@ -42,7 +41,6 @@ kbd { white-space: nowrap; font-family: -apple-system, BlinkMacSystemFont, sans-
 .chapters section + section { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 2.5rem; }
 .chapters h2, .chapters h3 { color: var(--ink); line-height: 1.16; }
 .chapters h2 { font-size: clamp(1.75rem,3.5vw,2.48rem); margin-bottom: 1.25rem; }
-.chapters .preview + h2 { margin-top: .75rem; }
 .chapters h3 { font-size: 1.32rem; margin-top: 1.8rem; }
 .chapters li + li { margin-top: .8rem; }
 .chapters ol, .chapters ul { padding-left: 1.32rem; }

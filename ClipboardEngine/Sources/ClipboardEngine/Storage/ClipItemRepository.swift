@@ -74,7 +74,9 @@ public struct ClipItemRepository: Sendable {
     private func previews(_ request: QueryInterfaceRequest<ClipItem>) -> QueryInterfaceRequest<ClipHistoryEntry> {
         request.select(sql: """
             id, contentType, sourceAppBundleID, sourceAppName, isPinned, createdAt,
-            contentFilePath, contentFilePathsJSON,
+            contentFilePath, contentFilePathsJSON, pinName, linkTitle,
+            CASE WHEN contentType IN ('text','richText') AND length(CAST(contentText AS BLOB)) <= 4096
+                AND ltrim(contentText) LIKE 'http%' THEN contentText END AS linkCandidate,
             substr(coalesce(previewText, contentText), 1, 500) AS previewText,
             length(contentText) AS textLength,
             length(CAST(contentText AS BLOB)) AS textByteCount,
@@ -106,12 +108,14 @@ public struct ClipItemRepository: Sendable {
         return ClipItem.filter(sql: """
             instr(swiftLocalizedLowercaseString(contentText), ?) > 0
             OR instr(swiftLocalizedLowercaseString(previewText), ?) > 0
+            OR instr(swiftLocalizedLowercaseString(pinName), ?) > 0
+            OR instr(swiftLocalizedLowercaseString(linkTitle), ?) > 0
             OR instr(swiftLocalizedLowercaseString(contentFilePath), ?) > 0
             OR (contentFilePathsJSON IS NOT NULL AND EXISTS (
                 SELECT 1 FROM json_each(CASE WHEN json_valid(contentFilePathsJSON) THEN contentFilePathsJSON END)
                 WHERE type = 'text' AND instr(swiftLocalizedLowercaseString(value), ?) > 0
             ))
-            """, arguments: [term, term, term, term])
+            """, arguments: [term, term, term, term, term, term])
     }
 
     private func orderedHistory(_ request: QueryInterfaceRequest<ClipItem>) -> QueryInterfaceRequest<ClipItem> {
@@ -127,7 +131,24 @@ public struct ClipItemRepository: Sendable {
 
     public func togglePin(id: Int64) throws {
         try dbPool.write { db in
-            try db.execute(sql: "UPDATE clipItems SET isPinned = NOT isPinned WHERE id = ?", arguments: [id])
+            try db.execute(sql: "UPDATE clipItems SET isPinned = NOT isPinned, pinName = NULL WHERE id = ?", arguments: [id])
+        }
+    }
+
+    /// Removing a label keeps the pin. Unpinning removes its label.
+    public func namePin(id: Int64, name: String) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label: String? = trimmed.isEmpty ? nil : String(trimmed.prefix(80))
+        try dbPool.write { db in
+            try db.execute(sql: "UPDATE clipItems SET pinName = ?, isPinned = 1 WHERE id = ?",
+                           arguments: [label, id])
+        }
+    }
+
+    public func setLinkTitle(id: Int64, title: String) throws {
+        guard let title = ClipLink.title(title) else { return }
+        try dbPool.write { db in
+            try db.execute(sql: "UPDATE clipItems SET linkTitle = ? WHERE id = ?", arguments: [title, id])
         }
     }
 

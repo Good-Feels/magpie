@@ -9,6 +9,10 @@ import ClipboardEngine
 struct ClipItemRow: View {
     let item: ClipHistoryEntry
     let showCopied: Bool
+    let selected: Bool
+    let fetchingTitle: Bool
+    let onName: () -> Void
+    let onFetchTitle: (() -> Void)?
     let onSelect: () -> Void
     let onDelete: () -> Void
     let onTogglePin: () -> Void
@@ -37,7 +41,12 @@ struct ClipItemRow: View {
             .animation(.easeInOut(duration: 0.2), value: showCopied)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .contextMenu {
+            Button(item.pinName == nil ? "Name Pin…" : "Rename Pin…", action: onName)
+            if let onFetchTitle {
+                Button("Fetch Page Title", action: onFetchTitle)
+            }
             Button(item.isPinned ? "Unpin" : "Pin") {
                 onTogglePin()
             }
@@ -71,6 +80,9 @@ struct ClipItemRow: View {
 
             // Text preview or image thumbnail + metadata
             VStack(alignment: .leading, spacing: 3) {
+                if let label = item.pinName ?? item.linkTitle {
+                    Text(label).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                }
                 contentPreview
 
                 HStack(spacing: 6) {
@@ -111,7 +123,10 @@ struct ClipItemRow: View {
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(cornerRadius: 4)
-                .fill(isHovered ? Color.accentColor.opacity(0.08) : Color.clear)
+                .fill(Color.accentColor.opacity(selected ? 0.17 : (isHovered ? 0.08 : 0)))
+                .overlay(alignment: .leading) {
+                    if selected { Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 5) }
+                }
         )
     }
 
@@ -146,10 +161,22 @@ struct ClipItemRow: View {
                     .foregroundColor(.primary)
             }
         default:
-            Text(item.previewText)
-                .lineLimit(2)
-                .font(.system(size: 12))
-                .foregroundColor(.primary)
+            if let link = item.link {
+                HStack(spacing: 4) {
+                    Image(systemName: "link")
+                    Text(link.host).lineLimit(1)
+                    if fetchingTitle { ProgressView().controlSize(.mini) }
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+                Text(item.pinName == nil ? item.previewText : (item.linkTitle ?? item.previewText))
+                    .lineLimit(1).font(.system(size: 12))
+            } else {
+                Text(item.previewText)
+                    .lineLimit(2)
+                    .font(.system(size: 12))
+                    .foregroundColor(.primary)
+            }
         }
     }
 

@@ -1,0 +1,103 @@
+{
+  "scope": "Local 1.0.23 preview. Only guide and homepage link published. Public Mac release remains 1.0.22.",
+  "base_revision": "b8f98d27c444df6ed82e9759f02c121b6f4f8d9c",
+  "platform": "macOS 27.2.1 arm64",
+  "preview": {
+    "version": "1.0.23",
+    "build": "24b1",
+    "bundle_id": "com.goodfeels.magpie.preview",
+    "sha256": "53c7483a893c1d899a123e233382d8f0c23328ca7b42dbfc5d6a56437e7da72f",
+    "signature": "Apple Development, deep strict verification passed",
+    "smoke": "passed",
+    "observed": "Isolated signed app opened onboarding and quit normally. No production installation."
+  },
+  "native": {
+    "run": "20261220T024908Z",
+    "command": "python3 scripts/test-regressions.py --root-scratch .build/mcp-regression-root --cache-path .build/mcp-cache",
+    "tests_passed": {
+      "app": 63,
+      "keeper": 9,
+      "engine": 27
+    },
+    "source_map_sha256": "7d127057ee5e80f1ee5c986145ed376181afefd9758b80711d2829d2d36ac46e"
+  },
+  "lifecycle": {
+    "run": "20261220T024926Z-lifecycle",
+    "command": "python3 scripts/test-app-lifecycle.py --root-scratch .build/mcp-regression-root --check-public-title",
+    "observed": [
+      "PASS MAG-011 Sparkle ready at GUI launch with automatic checks disabled",
+      "PASS MAG-013 new, upgraded, cleared and customized shortcuts",
+      "PASS MAG-010 one toggle after launch",
+      "PASS MAG-010 one toggle after wake",
+      "PASS MAG-010 one toggle after screen_change",
+      "PASS MAG-017 local arrow, Command–Return and Escape in the real popover",
+      "PASS MAG-018 paste reached only the synthetic receiver",
+      "PASS MAG-011 Settings opened with updater still ready and automatic checks disabled",
+      "PASS MAG-019 fetched and searched the public guide title, preserving the URL"
+    ],
+    "isolation": "Simulated Carbon registration, real popover, private pasteboard and separate receiver. The title request used the published guide."
+  },
+  "guide": {
+    "command": "node scripts/test-guide.mjs https://good-feels.github.io/magpie/",
+    "local": "20261220024545-guide",
+    "live": "20261220024643-guide",
+    "platform": "darwin 27.2.0",
+    "revision": "b8f98d27c444df6ed82e9759f02c121b6f4f8d9c",
+    "hashes": {
+      "scripts/test-guide.mjs": "4ba60fd789ab59b1b2b5ca5d49e68ebb9ba9e7786aa2233cf030d5d4c2979f6d",
+      "docs/index.html": "8ab7f2d8879f82057fb14e1ae30853241e5c2bbc701ce5baad3561f13c5cbab8",
+      "docs/styles.css": "700598e37a4cd93959c13de1863d7ede8a9d9466de8bcf5e577d274bcc392938",
+      "docs/guide.html": "0e00143aa31d5166f6dd40d19a54d3791351297625e65dfc36847738e2fc9c33",
+      "docs/guide.js": "f377a44be3068ac5b2bb4d9ed40ee225abdf8d74b1737a4c68398fb25b3c9404",
+      "docs/guide.css": "f0980f604adef8f4b1bbfb72a1589cffcb2aff4fcd4ddcba490e176f9ea644be"
+    },
+    "scenarios": [
+      {
+        "id": "MAG-WEB-1440",
+        "status": "passed"
+      },
+      {
+        "id": "MAG-WEB-390",
+        "status": "passed"
+      },
+      {
+        "id": "MAG-WEB-320",
+        "status": "passed"
+      }
+    ],
+    "base": "https://good-feels.github.io/magpie/",
+    "browser": "Google Chrome 159.0.8154.112"
+  },
+  "store": {
+    "status": "passed unsigned archive only",
+    "command": "python3 scripts/prepare-app-store.py --version 1.0.23 --build-number 24",
+    "archive": "build/store/Magpie-20261220T024842Z.xcarchive",
+    "sha256": "f4728788218ad65fda721c7bda396199a7f405a678e8a3571ddd76a39a813a77",
+    "architectures": [
+      "x86_64",
+      "arm64"
+    ],
+    "unrun": [
+      "distribution signing",
+      "App Store Connect validation",
+      "submission"
+    ]
+  },
+  "prior_failures": [
+    "MAG-017 timing exposed an animated close that swallowed rapid toggles. Immediate close and bounded state checks verified on rerun.",
+    "Two unsigned archives compiled before lipo -verify_arch rejected its inputs. The final script checks the exact set returned by lipo -archs."
+  ],
+  "hashes": {
+    "scripts/test-app-lifecycle.py": "d96cd2718eb5bd1e16211861ffdecbf859f70fb3d985aecf6e2a02fabb645464",
+    "scripts/test-regressions.py": "1f1fe1ff515b141f45eb2ed8b7111996677e9a7170b6b5a1f9481c0239259475",
+    "scripts/package-preview.py": "758966bad7b9785b6d7f2db3a5e12028677ae1cc27280d6b5b9194b695204e94",
+    "scripts/test-preview.py": "597129a73c86c67275ba72b901ba6e89b624bea3062bc40591d8e0b303f3baaa",
+    "Tests/Fixtures/SimulatedHotKeys.swift": "a884f30a941c346ddfb2f145ee8b4f5763f71ab88f2f47016c29e67d4e97ae72",
+    "Tests/Fixtures/AppLifecycleFixture.swift": "3901a29aa6a710ee00366e15f32d2eb93dec1c9689a5de1993d656e180e40f54",
+    "Tests/Fixtures/PasteReceiver.swift": "bd69b5708aebada0fb805cb461b427cdbaf7b7ba0a66899bbe7a6a500aab43a6",
+    "project-store.yml": "1b47577c3328ac852bbf34e1c0645dd32980af0fb63d22031f6c2547de1f1861",
+    "Support/AppStore/PrivacyInfo.xcprivacy": "fd4b1f41183acac5e22074181582d0fb51cb24957043aedf6117830ea5b00af5",
+    "Support/AppStore/Magpie.entitlements": "61d08adf6941bda39f6a173946af252f5c9696da7c11c81501c70e76e8db882a",
+    "Support/AppStore/StoreServices.swift": "174a26952b9bdf01bfb632e1b4e5538b9c101e2288bb51b3d8f69ae37be2a398"
+  }
+}

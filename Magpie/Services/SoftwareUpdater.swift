@@ -7,7 +7,6 @@ import Sparkle
 ///
 /// For direct distribution (non-MAS): checks `appcast.xml` for updates,
 /// downloads and installs them via Sparkle's XPC services.
-/// For MAS builds: Sparkle is linked but unused — updates come from the App Store.
 @MainActor
 final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private static let latestReleaseURL = URL(string: "https://github.com/Good-Feels/magpie/releases/latest")!

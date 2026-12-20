@@ -7,7 +7,9 @@ struct GeneralSettingsView: View {
 
     @StateObject private var launchService = LaunchAtLoginService()
     @ObservedObject var softwareUpdater: SoftwareUpdater
+    #if !MAGPIE_APP_STORE
     @ObservedObject private var analyticsService = AnalyticsService.shared
+    #endif
 
     @AppStorage(HistorySettings.key) private var maxHistorySize: Int = HistorySettings.defaultLimit
     @AppStorage("showSourceApp") private var showSourceApp: Bool = true
@@ -24,10 +26,18 @@ struct GeneralSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 startupSection
-                updatesSection
+                #if !MAGPIE_APP_STORE
+                if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil {
+                    updatesSection
+                }
+                #endif
                 historySection
                 displaySection
-                analyticsSection
+                #if !MAGPIE_APP_STORE
+                if Bundle.main.object(forInfoDictionaryKey: "MIXPANEL_TOKEN") != nil {
+                    analyticsSection
+                }
+                #endif
                 dataSection
             }
             .padding(16)
@@ -39,13 +49,15 @@ struct GeneralSettingsView: View {
         sectionCard("Startup") {
             Toggle("Launch at Login", isOn: $launchService.isEnabled)
 
+            #if !MAGPIE_APP_STORE
             Text("Also restores Magpie automatically if macOS closes it under storage pressure.")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
+            #endif
             if launchService.requiresApproval {
                 HStack(spacing: 10) {
-                    Text("macOS needs your approval before Magpie can run at login and recover automatically.")
+                    Text("macOS needs your approval before Magpie can run at login.")
                         .font(.caption)
                         .foregroundColor(.orange)
 
@@ -56,7 +68,8 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            if shouldShowMoveAction {
+            #if !MAGPIE_APP_STORE
+            if shouldShowMoveAction && !Bundle.main.isPreviewBuild {
                 HStack(spacing: 10) {
                     Button("Move Magpie to /Applications") {
                         moveFeedback = nil
@@ -88,9 +101,11 @@ struct GeneralSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+            #endif
         }
     }
 
+    #if !MAGPIE_APP_STORE
     private var updatesSection: some View {
         sectionCard("Updates") {
             Toggle("Auto-check for updates", isOn: $softwareUpdater.automaticallyChecksForUpdates)
@@ -109,6 +124,8 @@ struct GeneralSettingsView: View {
             }
         }
     }
+
+    #endif
 
     private var historySection: some View {
         sectionCard("History") {
@@ -168,6 +185,7 @@ struct GeneralSettingsView: View {
         }
     }
 
+    #if !MAGPIE_APP_STORE
     private var analyticsSection: some View {
         sectionCard("Analytics") {
             Toggle(
@@ -202,6 +220,8 @@ struct GeneralSettingsView: View {
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: Date())
     }
+
+    #endif
 
     private func sectionCard<Content: View>(
         _ title: String,

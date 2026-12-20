@@ -15,6 +15,15 @@ final class AppState: ObservableObject {
     @Published private(set) var historyReadFailed = false
     @Published private(set) var isRefreshingHistory = false
     @Published var preferencesTab: PreferencesTab = .general
+    @Published private(set) var selectedHistoryID: Int64?
+    @Published var editingPin: ClipHistoryEntry?
+    @Published private(set) var fetchingTitleID: Int64?
+    @Published var historyMessage: String?
+    private var pendingMoveAfter: Int64?
+    private var titleTask: Task<Void, Never>?
+    private var onPaste: ((Int) -> Void)?
+    var canPaste: Bool { onPaste != nil }
+    var pasteboardGeneration: Int { pasteboard.changeCount }
 
     /// The current search query typed in the search bar.
     @Published var searchText: String = "" {
@@ -168,7 +177,8 @@ final class AppState: ObservableObject {
 
     // MARK: - Data Access
 
-    func openHistory() {
+    func openHistory(onPaste: ((Int) -> Void)? = nil) {
+        self.onPaste = onPaste
         isHistoryOpen = true
         trackNextHistoryOpen = true
         resetHistory()
@@ -177,6 +187,9 @@ final class AppState: ObservableObject {
 
     func closeHistory() {
         isHistoryOpen = false
+        onPaste = nil
+        editingPin = nil
+        historyMessage = nil
         trackNextHistoryOpen = false
         if copiedItemID != nil { searchText = "" }
         resetHistory()
@@ -197,6 +210,8 @@ final class AppState: ObservableObject {
 
     private func resetHistory() {
         // Closing, reopening, or starting a new search ends the previous selection.
+        selectedHistoryID = nil
+        pendingMoveAfter = nil
         copyDismissalTask?.cancel()
         copyDismissalTask = nil
         copiedItemID = nil
@@ -215,6 +230,7 @@ final class AppState: ObservableObject {
 
     private func requestHistoryPage(after cursor: ClipHistoryEntry? = nil, debounceSearch: Bool = false) {
         guard isHistoryOpen, let repository else { return }
+        if cursor == nil { pendingMoveAfter = nil }
         historyTask?.cancel()
         historyReadFailed = false
         isRefreshingHistory = cursor == nil
@@ -228,17 +244,26 @@ final class AppState: ObservableObject {
                 historyTask = nil
                 if let count = page.totalCount {
                     if historyEntries != page.entries { historyEntries = page.entries }
+                    if !page.entries.contains(where: { $0.id == self.selectedHistoryID }) {
+                        selectedHistoryID = page.entries.first?.id
+                    }
                     historyCount = count
                     isRefreshingHistory = false
                     trackHistoryLoad(query: query, count: count)
                 } else {
                     historyEntries.append(contentsOf: page.entries)
+                    if let pendingMoveAfter, pendingMoveAfter == selectedHistoryID,
+                       let next = page.entries.first {
+                        selectedHistoryID = next.id
+                    }
+                    pendingMoveAfter = nil
                     if page.entries.count < limit { historyCount = historyEntries.count }
                 }
             } catch {
                 guard !Task.isCancelled, let self else { return }
                 historyTask = nil
                 historyReadFailed = true
+                pendingMoveAfter = nil
                 isRefreshingHistory = false
             }
         }
@@ -274,9 +299,61 @@ final class AppState: ObservableObject {
 
     // MARK: - Actions
 
+    func moveSelection(by step: Int) {
+        guard isHistoryOpen, !historyEntries.isEmpty, !isRefreshingHistory else { return }
+        copyDismissalTask?.cancel()
+        copiedItemID = nil
+        pendingMoveAfter = nil
+        let index = historyEntries.firstIndex { $0.id == selectedHistoryID } ?? 0
+        let next = index + step
+        if historyEntries.indices.contains(next) {
+            selectedHistoryID = historyEntries[next].id
+        } else if next >= historyEntries.count, hasMoreHistory, !historyReadFailed,
+                  let last = historyEntries.last {
+            pendingMoveAfter = last.id
+            loadMoreHistory(after: last)
+        }
+    }
+
+    func confirmSelection(copyOnly: Bool) {
+        guard !isRefreshingHistory, pendingMoveAfter == nil, copiedItemID == nil,
+              let id = selectedHistoryID else { return }
+        copyToClipboard(id: id, paste: !copyOnly)
+    }
+
+    func savePinName(_ name: String) {
+        guard let entry = editingPin else { return }
+        do {
+            try repository?.namePin(id: entry.id, name: name)
+            editingPin = nil
+            historyDidChange()
+        } catch {
+            historyMessage = "Couldn’t save the name. Try again."
+        }
+    }
+
+    func fetchTitle(for entry: ClipHistoryEntry) {
+        guard let link = entry.link, link.canRequestTitle, fetchingTitleID == nil else { return }
+        fetchingTitleID = entry.id
+        historyMessage = nil
+        titleTask = Task { [weak self] in
+            defer { self?.fetchingTitleID = nil }
+            do {
+                let title = try await PageTitleLoader.fetch(link)
+                try Task.checkCancellation()
+                try self?.repository?.setLinkTitle(id: entry.id, title: title)
+                self?.historyDidChange()
+            } catch {
+                if !Task.isCancelled, self?.isHistoryOpen == true {
+                    self?.historyMessage = "No title found. The original link is still saved."
+                }
+            }
+        }
+    }
+
     /// Copies the given clip's content back to the system clipboard,
     /// triggers the "Copied!" animation, then dismisses the popover.
-    func copyToClipboard(id: Int64) {
+    func copyToClipboard(id: Int64, paste: Bool = false) {
         guard isHistoryOpen, let item = try? repository?.fetch(id: id) else { return }
         guard ClipboardContent.restore(item, to: pasteboard) else { return }
 
@@ -287,6 +364,11 @@ final class AppState: ObservableObject {
         // Show "Copied!" animation, then dismiss the popover
         copyDismissalTask?.cancel()
         copiedItemID = item.id
+        if paste, let onPaste {
+            self.onPaste = nil
+            onPaste(pasteboard.changeCount)
+            return
+        }
         copyDismissalTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self, isHistoryOpen else { return }
@@ -309,6 +391,7 @@ final class AppState: ObservableObject {
 
     /// Deletes a single clip and refreshes the list.
     func deleteClip(id: Int64) {
+        if fetchingTitleID == id { titleTask?.cancel() }
         do {
             try repository?.delete(id: id)
             historyDidChange()
@@ -319,6 +402,7 @@ final class AppState: ObservableObject {
 
     /// Deletes all clips and refreshes the list.
     func clearAll() {
+        titleTask?.cancel()
         do {
             try repository?.deleteAll()
             historyDidChange()

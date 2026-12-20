@@ -6,6 +6,60 @@ import XCTest
 
 final class HistoryScrollTests: XCTestCase {
     @MainActor
+    func testMAG016KeyboardSelectionPagingAndRestore() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let db = try DatabaseManager(directoryURL: dir)
+        defer { try? db.dbPool.close() }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let state = AppState(database: .success(db), pasteboard: board)
+        let repo = ClipItemRepository(dbPool: db.dbPool)
+        for i in 1...65 {
+            var clip = ClipItem(contentText: "Entry \(i)", createdAt: Date(timeIntervalSince1970: Double(i)))
+            try repo.insert(&clip)
+        }
+        defer { state.closeHistory() }
+        var pastes = [Int]()
+        let paste: (Int) -> Void = { pastes.append($0) }
+        state.openHistory(onPaste: paste)
+        guard await waitFor({ state.selectedHistoryID == 65 }) else { return XCTFail("No first selection") }
+        state.moveSelection(by: -1)
+        XCTAssertEqual(state.selectedHistoryID, 65)
+        for _ in 0..<60 { state.moveSelection(by: 1) }
+        guard await waitFor({ state.selectedHistoryID == 5 }) else { return XCTFail("Page boundary") }
+        for _ in 0..<10 { state.moveSelection(by: 1) }
+        XCTAssertEqual(state.selectedHistoryID, 1)
+        state.moveSelection(by: -1)
+        XCTAssertEqual(state.selectedHistoryID, 2)
+        state.confirmSelection(copyOnly: true)
+        XCTAssertEqual(board.string(forType: .string), "Entry 2")
+        XCTAssertTrue(pastes.isEmpty)
+        state.moveSelection(by: 1)
+        XCTAssertNil(state.copiedItemID)
+        state.searchText = "Entry 62"
+        state.confirmSelection(copyOnly: false)
+        XCTAssertTrue(pastes.isEmpty, "Never restore a stale search result")
+        guard await waitFor({ state.selectedHistoryID == 62 }) else { return XCTFail("Filtered result") }
+        state.confirmSelection(copyOnly: false)
+        state.confirmSelection(copyOnly: false)
+        XCTAssertEqual(pastes, [board.changeCount])
+        XCTAssertEqual(board.string(forType: .string), "Entry 62")
+        state.closeHistory()
+        state.openHistory()
+        guard await waitFor({ state.selectedHistoryID == 65 }) else { return XCTFail("Reopen") }
+        state.confirmSelection(copyOnly: false)
+        XCTAssertEqual(board.string(forType: .string), "Entry 65")
+        XCTAssertEqual(pastes.count, 1, "Copy fallback must not reuse the old destination")
+    }
+
+    func testMAG015TitleDecoding() {
+        XCTAssertEqual(PageTitleLoader.extract(from: "<TITLE lang='en'> Tea &amp; Toast \n </TITLE>"), "Tea & Toast")
+        XCTAssertNil(PageTitleLoader.extract(from: "<title>missing closing tag"))
+        XCTAssertNil(PageTitleLoader.extract(from: "<title>  </title>"))
+    }
+
+    @MainActor
     func testMAG012CopyDismissalBelongsToCurrentSelection() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MagpieCopy-" + UUID().uuidString)

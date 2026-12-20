@@ -30,7 +30,7 @@ You have something important on your clipboard. Now you need to copy something e
 
 ## Screenshots
 
-*Coming soon — screenshots of the popover, search, and settings.*
+[Clipboard history](docs/assets/screenshots/history.png) · [Search](docs/assets/screenshots/search.png) · [Settings](docs/assets/screenshots/settings.png)
 
 <!-- Uncomment when screenshots are added:
 <p align="center">
@@ -49,9 +49,10 @@ You have something important on your clipboard. Now you need to copy something e
 - **Instant search** — Find any clip you've ever copied. No more "I know I copied that..."
 - **Rich content** — Text, images, rich text, and file paths are all captured
 - **Source app tracking** — See which app each clip came from, with its icon
-- **Pin favorites** — Keep your most-used clips at the top
+- **Named pins** — Give a favorite a searchable name without changing what gets copied
+- **Smart links** — See the domain and search saved page titles. A manual title request contacts the site.
 - **App exclusions** — Exclude password managers and other sensitive apps
-- **Lightweight** — Lives in your menu bar, uses SQLite, under 2MB
+- **Local storage** — Search the SQLite history from the menu bar
 - **Auto-updates** — Direct downloads update automatically via Sparkle
 - **Private** — Clipboard history is stored on your Mac. Optional anonymous usage metrics, no Magpie account
 - **MCP clipboard history** — Let Claude Desktop, ChatGPT, and other MCP clients search and read your clipboard history
@@ -60,7 +61,7 @@ You have something important on your clipboard. Now you need to copy something e
 
 ### Mac App Store
 
-*Coming soon*
+The [App Store configuration](docs/app-store.md) is in local testing. Use the direct download for the public version.
 
 ### Download (Direct)
 
@@ -81,11 +82,17 @@ Requires Xcode 15+ and macOS 13+.
 
 ## Usage
 
+[Open the user guide and interactive example](https://good-feels.github.io/magpie/guide.html). Starting with 1.0.23, Control–Command–V opens history. You can change it in Settings → Shortcuts.
+
 | Action | How |
 |--------|-----|
-| Open history | Click the 📋 icon in your menu bar |
+| Open history | Press **⌃⌘V** (Control–Command–V) or click the menu bar icon. Customize it under Settings → Shortcuts. |
 | Search | Just start typing — the search bar auto-focuses |
-| Copy a clip | Click any item (shows "Copied!" then auto-dismisses) |
+| Select a result | Use ↑ and ↓. Esc closes history. |
+| Copy a clip | Click any item or press ⌘Return |
+| Paste into the previous app | Press Return with direct paste allowed in Settings → Shortcuts. Otherwise Return copies. |
+| Name a favorite | Right-click → Name Pin. Rename Pin also lets you remove the name. |
+| Find a link | Search by address or title. Right-click an eligible HTTPS link → Fetch Page Title to contact that site. |
 | Pin a clip | Right-click → Pin |
 | Delete a clip | Right-click → Delete |
 | Settings | Click the ⚙ gear icon in the popover footer |
@@ -132,12 +139,12 @@ Turn on **Allow access to clipboard history** in **Magpie → Settings → MCP**
 - [x] Global keyboard shortcut to toggle history
 - [x] First-launch onboarding and clipboard permission guidance
 - [x] Signed/notarized direct release pipeline (DMG + appcast)
-- [ ] Keyboard navigation (arrow keys + Enter)
-- [ ] Paste directly into frontmost app
+- [x] Keyboard navigation and direct paste into the previous app
+- [x] Named pins and searchable link titles
 - [x] Sparkle auto-updates (direct download)
 - [ ] Mac App Store submission
 - [ ] CLI (`magpie list`, `magpie search`, `magpie copy`)
-- [ ] Snippets / templates
+- [ ] Fill-in templates
 
 ## License
 

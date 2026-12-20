@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run MAG-010 and MAG-011 using a completed native regression build on macOS."""
+"""Run the native Magpie lifecycle, hotkey and paste fixtures on macOS."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -13,6 +13,7 @@ import uuid
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check-public-title", action="store_true", help="Fetch only the published Magpie user guide in MAG-019")
 parser.add_argument("--root-scratch", type=Path, default=root / ".build/regression-root")
 args = parser.parse_args()
 scratch = args.root_scratch.resolve()
@@ -36,7 +37,7 @@ with (out / "lifecycle.log").open("w") as log, tempfile.TemporaryDirectory() as 
     run(["git", "rev-parse", "HEAD"], timeout=10)
     print(platform.platform(), file=log)
     for path in [Path(__file__), fixtures / "AppLifecycleFixture.swift", fixtures / "SimulatedHotKeys.swift",
-                 root / "Magpie/Info.plist", objects[0]]:
+                 fixtures / "PasteReceiver.swift", root / "Magpie/Info.plist", objects[0]]:
         print(path.name, hashlib.sha256(path.read_bytes()).hexdigest(), file=log)
     compiler = ["swiftc", "-swift-version", "5", "-parse-as-library", "-module-cache-path", scratch / "modules"]
     # Substitute only the Carbon adapter, leaving the pinned shortcut library's dispatcher intact.
@@ -62,6 +63,11 @@ with (out / "lifecycle.log").open("w") as log, tempfile.TemporaryDirectory() as 
          *[products / (lib + ".o") for lib in ("GRDB", "ClipboardEngine", "MagpieKeeperCore", "Mixpanel")],
          "-lsqlite3", "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", products,
          "-profile-generate", "-o", executable], timeout=90)
-    run([executable, temp, "-SUEnableAutomaticChecks", "NO"], timeout=20,
+    run(["swiftc", "-module-cache-path", scratch / "modules", fixtures / "PasteReceiver.swift",
+         "-o", temp / "PasteReceiver"], timeout=90)
+    extra = ["--check-public-title"] if args.check_public_title else []
+    run([executable, temp, "-SUEnableAutomaticChecks", "NO", *extra], timeout=35,
         env=dict(os.environ, CFFIXED_USER_HOME=directory, LLVM_PROFILE_FILE=directory + "/qa-%p.profraw"))
-print("MAG-010 and MAG-011 passed")
+for line in (out / "lifecycle.log").read_text().splitlines():
+    if line.startswith(("PASS ", "BLOCKED ")):
+        print(line)

@@ -12,6 +12,7 @@ struct ShortcutSettingsView: View {
     @State private var errorText: String?
     @State private var suspendedShortcut: KeyboardShortcuts.Shortcut?
     @State private var didSaveCustomShortcut = false
+    @State private var canPaste = DirectPaste.isAvailable
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -61,6 +62,24 @@ struct ShortcutSettingsView: View {
                 }
             }
 
+            sectionCard("In clipboard history") {
+                Text("Type to search. Use ↑ and ↓ to choose a clip. Press Esc to close.")
+                Text("⌘ Return always copies the selected clip. Clicking it does the same.")
+                if canPaste {
+                    Text("Return pastes into the app you were using. If no app is available, it copies instead.")
+                } else {
+                    Text("Return copies the selected clip. To paste directly into the previous app, allow Magpie to send the Paste shortcut in Privacy & Security → Accessibility.")
+                    Button("Allow Direct Paste…") {
+                        canPaste = CGRequestPostEventAccess()
+                        if !canPaste, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                canPaste = DirectPaste.isAvailable
+            }
             Spacer(minLength: 6)
         }
         .padding(.top, 4)
@@ -80,6 +99,7 @@ struct ShortcutSettingsView: View {
             }
         }
         .onAppear {
+            canPaste = DirectPaste.isAvailable
             refresh()
         }
     }

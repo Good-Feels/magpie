@@ -463,6 +463,65 @@ final class ClipboardEngineTests: XCTestCase {
         input.setString("https://example.invalid/not-a-file", forType: .fileURL)
         XCTAssertNil(read(input))
     }
+    func testMAG014NamesAndLinkTitlesSurviveReopenWithoutChangingPayload() async throws {
+        let dir = try directory()
+        let db = try DatabaseManager(directoryURL: dir)
+        let repo = ClipItemRepository(dbPool: db.dbPool)
+        let raw = "https://example.org/projects/42"
+        var item = ClipItem(contentText: raw)
+        try repo.insert(&item)
+        let id = try XCTUnwrap(item.id)
+        try repo.namePin(id: id, name: "   Café HQ  ")
+        try repo.setLinkTitle(id: id, title: "Release  \n  notes")
+        try db.dbPool.close()
+        let reopened = try DatabaseManager(directoryURL: dir)
+        defer { try? reopened.dbPool.close() }
+        let history = ClipItemRepository(dbPool: reopened.dbPool)
+        for query in ["CAFÉ", "release NOTES", "example.org", "/42"] {
+            let page = try await history.historyPage(query: query, after: nil, limit: 1)
+            let result = try XCTUnwrap(page.entries.first)
+            XCTAssertTrue(result.isPinned)
+            XCTAssertEqual(result.pinName, "Café HQ")
+            XCTAssertEqual(result.linkTitle, "Release notes")
+            XCTAssertEqual(result.link?.host, "example.org")
+            XCTAssertEqual(try history.searchHistoryPreviews(query: query, offset: 0, limit: 5), page.entries)
+        }
+        XCTAssertEqual(try history.fetch(id: id)?.contentText, raw)
+        try history.namePin(id: id, name: "Archive")
+        XCTAssertTrue(try history.search(query: "café").isEmpty)
+        try history.namePin(id: id, name: " ")
+        XCTAssertNil(try history.fetch(id: id)?.pinName)
+        XCTAssertTrue(try history.fetch(id: id)?.isPinned == true)
+        try history.namePin(id: id, name: "Short")
+        try history.togglePin(id: id)
+        XCTAssertTrue(try history.search(query: "Short").isEmpty)
+        try history.delete(id: id)
+        try history.setLinkTitle(id: id, title: "Late response")
+        XCTAssertTrue(try history.fetchAll().isEmpty)
+    }
+
+    @MainActor
+    func testMAG015BrowserTitleAndPrivateLinkPolicy() throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let item = NSPasteboardItem()
+        let url = "https://example.org/reading"
+        item.setString(url, forType: .URL)
+        item.setString("  The   Reading List ", forType: .init("public.url-name"))
+        XCTAssertTrue(board.writeObjects([item]))
+        let clip = try XCTUnwrap(ClipboardContent.read(from: board, sourceBundleID: nil,
+            sourceAppName: nil, observedSourceBundleIDs: [], excludedBundleIDs: []))
+        XCTAssertEqual(clip.linkTitle, "The Reading List")
+        XCTAssertTrue(ClipboardContent.restore(clip, to: board))
+        XCTAssertEqual(board.string(forType: .string), url)
+        XCTAssertTrue(try XCTUnwrap(ClipLink(url)).canRequestTitle)
+        for raw in ["hello " + url, "file:///tmp/example", "https://a:b@example.org",
+                    "https://127.0.0.1", "https://[::1]", "https://test.local", "https://internal",
+                    "http://example.org", url + "?key=example", url + "#part", "https://example.org:8000"] {
+            XCTAssertNotEqual(ClipLink(raw)?.canRequestTitle, true, raw)
+        }
+    }
+
     func testFullPayloadDedupPreservesFormattingAndContentType() throws {
         let db = try database()
         let repo = ClipItemRepository(dbPool: db.dbPool)

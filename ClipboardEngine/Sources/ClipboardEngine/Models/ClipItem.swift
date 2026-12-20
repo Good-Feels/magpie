@@ -44,6 +44,8 @@ public struct ClipItem: Codable, Identifiable, Sendable, Hashable {
 
     /// Whether the user has pinned this clip as a favourite.
     public var isPinned: Bool
+    public var pinName: String?
+    public var linkTitle: String?
 
     /// Timestamp of when the clip was captured.
     public var createdAt: Date

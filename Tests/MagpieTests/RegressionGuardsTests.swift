@@ -251,15 +251,20 @@ final class RegressionGuardsTests: XCTestCase {
 
     // MARK: - Keyboard layout
 
+    @MainActor
     func testDefaultShortcutTypesVOnCurrentLayout() {
         // The default must follow the key that TYPES "v" — on Dvorak the
         // physical QWERTY-V position types "k", so a position-based
         // default advertises a hotkey that doesn't exist.
-        let label = String(describing: KeyboardShortcuts.Shortcut.layoutAwareDefault)
+        let shortcut = KeyboardShortcuts.Shortcut.layoutAwareDefault
+        let label = shortcut.description
+        XCTAssertEqual(shortcut.modifiers, [.control, .command])
+        XCTAssertEqual(shortcut.key, KeyboardShortcuts.Shortcut.previousLayoutDefault.key)
+        XCTAssertNotEqual(shortcut, .previousLayoutDefault)
 
         XCTAssertTrue(
             label.hasSuffix("V"),
-            "Layout-aware default should render as ⌘⇧V on every layout, got \(label)"
+            "The layout-aware default should use the V key, got \(label)"
         )
     }
 

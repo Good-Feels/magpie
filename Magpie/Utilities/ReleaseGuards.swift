@@ -1,7 +1,13 @@
 import Foundation
 import KeyboardShortcuts
 import ServiceManagement
+#if !MAGPIE_APP_STORE
 import Sparkle
+#endif
+
+extension Bundle {
+    var isPreviewBuild: Bool { object(forInfoDictionaryKey: "MagpiePreviewBuild") as? Bool == true }
+}
 
 enum LoginItemRepairRules {
     /// Repair only when the user opted in and macOS lost the registration.
@@ -37,6 +43,7 @@ enum LoginItemRepairRules {
     }
 }
 
+#if !MAGPIE_APP_STORE
 enum UpdateFailureRules {
     /// Sparkle routes EVERY aborted update cycle through
     /// `updater(_:didAbortWithError:)` in `SUSparkleErrorDomain` —
@@ -126,6 +133,8 @@ struct UpdateFailurePresentation: Equatable {
     let message: String
 }
 
+#endif
+
 enum StatusItemVisibilityRules {
     /// macOS pushes status items evicted from a full menu bar outside
     /// every screen's frame. Occlusion state alone can't distinguish
@@ -150,9 +159,7 @@ enum SessionHealthRules {
 }
 
 enum HiddenStatusItemCopy {
-    /// Alert body for the hidden-status-item warning. The shortcut is
-    /// user-configurable (and clearable), so the copy must render the
-    /// live binding rather than hardcode ⌘⇧V.
+    /// The hidden-status-item warning should reflect the live binding, including a cleared shortcut.
     static func alertBody(shortcutText: String?) -> String {
         let hint: String
         if let shortcutText {

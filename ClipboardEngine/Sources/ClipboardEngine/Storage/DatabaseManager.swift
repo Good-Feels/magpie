@@ -115,6 +115,13 @@ public final class DatabaseManager: Sendable {
             }
         }
 
+        migrator.registerMigration("v3_clipLabels") { db in
+            try db.alter(table: "clipItems") { table in
+                table.add(column: "pinName", .text)
+                table.add(column: "linkTitle", .text)
+            }
+        }
+
         return migrator
     }
 }

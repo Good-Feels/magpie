@@ -18,11 +18,14 @@ struct OnboardingView: View {
     }
 
     @State private var currentStep: Step = .welcome
-    @State private var launchAtLogin = true
+    #if MAGPIE_APP_STORE
+    @State private var launchAtLogin = false
+    #else
+    @State private var launchAtLogin = !Bundle.main.isPreviewBuild
+    #endif
     @State private var accessAttempted = false
 
-    /// The hotkey as the user's keyboard layout labels it — never a
-    /// hardcoded "⌘⇧V", which is wrong on Dvorak/AZERTY/etc.
+    /// Display the configured hotkey using the user's current keyboard layout.
     private var activeShortcutLabel: String {
         let shortcut = KeyboardShortcuts.getShortcut(for: .toggleClipboardHistory)
             ?? .layoutAwareDefault
@@ -89,7 +92,7 @@ struct OnboardingView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Toggle("Launch at Login", isOn: $launchAtLogin)
                             .font(.body.weight(.medium))
-                        Text("**Recommended** — starts Magpie at login and restores it if macOS closes it")
+                        Text("Start Magpie automatically when you sign in.")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }

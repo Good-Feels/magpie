@@ -60,13 +60,18 @@ enum KeyboardLayoutResolver {
 }
 
 extension KeyboardShortcuts.Shortcut {
-    /// ⌘⇧ + the key that TYPES "v" on the user's layout. Falls back to
+    /// ⌃⌘ + the key that TYPES "v" on the user's layout. Falls back to
     /// the physical QWERTY V position when the layout has no "v" key
     /// (e.g. non-Latin layouts, where the position is the best guess).
     static var layoutAwareDefault: Self {
         let keyCode = KeyboardLayoutResolver.keyCode(forCharacter: "v")
             ?? KeyboardShortcuts.Key.v.rawValue
-        return Self(.init(rawValue: keyCode), modifiers: [.command, .shift])
+        return Self(.init(rawValue: keyCode), modifiers: [.control, .command])
+    }
+
+    /// The layout-aware default through 1.0.22.
+    static var previousLayoutDefault: Self {
+        Self(layoutAwareDefault.key ?? .v, modifiers: [.command, .shift])
     }
 
     /// The pre-1.0.10 hardcoded default: physical QWERTY V position.
@@ -76,6 +81,24 @@ extension KeyboardShortcuts.Shortcut {
 }
 
 enum ShortcutLayoutRules {
+    /// KeyboardShortcuts persists its initial value just like a user recording.
+    /// Only replace a known old default once, so users can choose it again.
+    static func migrateHistoryShortcutIfNeeded() {
+        let defaults = UserDefaults.standard
+        let key = "didMigrateHistoryShortcutToControlCommandV"
+        guard !defaults.bool(forKey: key) else { return }
+        let stored = KeyboardShortcuts.getShortcut(for: .toggleClipboardHistory)
+        let previous = KeyboardShortcuts.Shortcut.previousLayoutDefault
+        let usesEarlyDefault = !defaults.bool(forKey: "didMigrateShortcutToKeyboardLayout")
+            && shouldMigrateStoredShortcut(
+                stored: stored, legacyDefault: .legacyPhysicalDefault, layoutAwareDefault: previous
+            )
+        if stored == previous || usesEarlyDefault {
+            KeyboardShortcuts.setShortcut(.layoutAwareDefault, for: .toggleClipboardHistory)
+        }
+        defaults.set(true, forKey: key)
+    }
+
     /// Early builds stored the physical QWERTY-V shortcut for everyone.
     /// Migrate a stored value only when it IS that legacy default and the
     /// current layout types "v" on a different key — a user-customized

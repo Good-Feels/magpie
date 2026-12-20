@@ -19,7 +19,7 @@ struct AboutView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
-                Text("Copy freely. Everything is saved.")
+                Link("Read the Magpie user guide", destination: URL(string: "https://good-feels.github.io/magpie/guide.html")!)
                     .font(.body)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)

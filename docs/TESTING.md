@@ -48,12 +48,43 @@ Preconditions: exact committed `Package.resolved` files, network or populated de
 | MAG-010 | `scripts/test-app-lifecycle.py` | One key release toggles the popover once at launch, after wake and after a display change. |
 | MAG-011 | `scripts/test-app-lifecycle.py` | Sparkle becomes ready before opening Settings. Opening Settings preserves the running updater and the opt-out from automatic checks. |
 | MAG-012 | `testMAG012CopyDismissalBelongsToCurrentSelection` | A delayed dismissal cannot clear a reopened popover or a new search. Rapid selections restore the last clip and dismiss once. |
+| MAG-013 | `testDefaultShortcutTypesVOnCurrentLayout`, `scripts/test-app-lifecycle.py` | The default follows the V key with Control and Command. Upgrading from the old default frees Command–Shift–V once. A different custom shortcut, a cleared binding and an explicit later switch back all survive launch. |
+| MAG-014 | `testMAG014NamesAndLinkTitlesSurviveReopenWithoutChangingPayload` | Name, rename, remove and unpin. Search by name, title, domain and original link after reopening. A late reply cannot resurrect a deleted clip. |
+| MAG-015 | `testMAG015BrowserTitleAndPrivateLinkPolicy`, `testMAG015TitleDecoding` | Capture browser metadata from an isolated pasteboard. Preserve the URL on restore. Reject ineligible fetches, missing titles and malformed HTML. |
+| MAG-016 | `testMAG016KeyboardSelectionPagingAndRestore` | The highlight crosses page boundaries and stops at the ends. Search drops stale results. Command–Return and the permission fallback only copy. |
+| MAG-017 | `scripts/test-app-lifecycle.py` | The native popover handles Down, Escape while naming a pin, Command–Return and dismissal, with no keystrokes sent to user windows. |
+| MAG-018 | Same fixture and `Tests/Fixtures/PasteReceiver.swift` | Reject a stale clipboard generation. Return sends the paste command only to the fixture’s receiver. It verifies the synthetic named pasteboard without reading the system clipboard. A missing event grant reports BLOCKED. |
+| MAG-019 | Add `--check-public-title` to the lifecycle command | Fetch the public Magpie guide, find the saved link by page title and verify the original address remains unchanged. This opt-in scenario needs internet access. |
 
 Run the lifecycle script immediately after a successful native build, passing the same `--root-scratch` to both commands if customized. It uses the Xcode SwiftPM debug objects, the pinned KeyboardShortcuts dispatcher with a simulated Carbon backend, and the real app delegate and Sparkle. The fixture posts wake and display notifications, briefly opens a test popover and Settings, and counts toggles in its private lifecycle log. It uses a unique bundle ID, a temporary home and a named pasteboard. Automatic checks and analytics are disabled. The test does not download or install an update.
 
-The lifecycle runner allows 90 seconds for each compilation and 20 seconds for the fixture. It removes the temporary bundle and home on exit. Commands, hashes, platform and scenario outcomes are in `test-results/<UTC timestamp>-lifecycle/lifecycle.log`.
+The lifecycle runner allows 90 seconds for each compilation and 35 seconds for the fixture. It removes the temporary bundle and home on exit. Commands, hashes, platform and scenario outcomes are in `test-results/<UTC timestamp>-lifecycle/lifecycle.log`.
 
 The MCP tests use private temporary home directories, synthetic clips, and bounded subprocess and socket waits. Claude Desktop and ChatGPT account connections are separate from this regression runner.
+
+**MAG-RELEASE** runs `python3 scripts/test-release-artifacts.py` after a signed local build. Add `--published` after publishing to compare the public appcast, disk image and checksum byte for byte. It checks the version, bundled release notes, code signatures, Gatekeeper assessment, notarization ticket and Sparkle signatures without launching or installing the app. It uses a temporary download directory with automatic cleanup and a 95-second limit per command.
+
+### Guide, local preview and Store archive
+
+**MAG-WEB-1440, MAG-WEB-390 and MAG-WEB-320** use Google Chrome on macOS, Node 22 and a fresh headless profile per width. Install the test driver once in the ignored build folder. The local run serves only the site on a temporary loopback port. The second command checks the deployed site. Both validate the homepage link, released shortcut and version, absence of preview labels, demo filtering and keyboard actions, no-match and reset behavior, all seven section links, help disclosure, mobile width and return to the homepage. Screenshots and script and asset hashes are saved under `test-results/*-guide`. The browser and server close at the end.
+
+```sh
+npm install --prefix .build/site-tests --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
+node scripts/test-guide.mjs
+node scripts/test-guide.mjs https://good-feels.github.io/magpie/
+```
+
+**MAG-PREVIEW** requires an Apple silicon Mac, an Apple Development identity and a successful native run made with the scratch directory below. Set RUN to the native result folder. The package command refuses to overwrite an existing preview. The smoke script verifies the identity and signature, opens the preview’s onboarding window with the shortcut suspended and checks a clean exit. Its startup wait is 12 seconds. It never launches the installed production app. The preview has its own sandbox and leaves automatic updates, analytics and launch at login off.
+
+```sh
+python3 scripts/test-regressions.py --root-scratch .build/mcp-regression-root --cache-path .build/mcp-cache
+python3 scripts/test-app-lifecycle.py --root-scratch .build/mcp-regression-root --check-public-title
+swift build -c release --force-resolved-versions --scratch-path .build/mcp-regression-root --cache-path .build/mcp-cache --config-path .build/mcp-regression-root/config
+python3 scripts/package-preview.py "$RUN/results.json" --version 1.0.23 --build 24b1
+python3 scripts/test-preview.py "$RUN/preview/package.json"
+```
+
+**MAG-STORE** uses the [Store archive check](app-store.md). It builds without signing or launching the app. Keep the production installation intact for Sparkle testing.
 
 ### Live MCP client tests
 

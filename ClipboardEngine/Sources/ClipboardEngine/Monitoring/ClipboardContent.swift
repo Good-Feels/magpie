@@ -60,12 +60,21 @@ public enum ClipboardContent {
             guard clip.contentRichData != nil || clip.contentText != nil else { return nil }
             clip.contentType = "richText"
             clip.previewText = clip.contentText.map { String($0.prefix(200)) }
-        } else if let text = pasteboard.string(forType: .string),
+        } else if let text = pasteboard.string(forType: .string) ?? pasteboard.string(forType: .URL),
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             clip.contentText = text
             clip.previewText = String(text.prefix(200))
         } else {
             return nil
+        }
+        if (clip.contentType == "text" || clip.contentType == "richText"),
+           let link = ClipLink(clip.contentText), let first = items.first {
+            if let title = first.string(forType: .init("public.url-name")) {
+                clip.linkTitle = ClipLink.title(title)
+            } else if let pairs = first.propertyList(forType: .init("WebURLsWithTitlesPboardType")) as? [[String]],
+                      pairs.count == 2, pairs[0].first == link.url.absoluteString {
+                clip.linkTitle = ClipLink.title(pairs[1].first)
+            }
         }
         // An external writer may replace the clipboard while a lazy data provider
         // resolves a payload. Metadata from one generation cannot authorize another.

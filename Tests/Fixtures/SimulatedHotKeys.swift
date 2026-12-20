@@ -21,6 +21,10 @@ enum CarbonKeyboardShortcuts {
 }
 
 extension KeyboardShortcuts {
+    public static func isRegisteredInFixture(_ shortcut: Shortcut) -> Bool {
+        CarbonKeyboardShortcuts.releases[shortcut] != nil
+    }
+
     public static func simulateKeyUp(for name: Name) {
         if let shortcut = getShortcut(for: name) {
             CarbonKeyboardShortcuts.releases[shortcut]?(shortcut)
