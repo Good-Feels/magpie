@@ -6,6 +6,59 @@ import XCTest
 
 final class HistoryScrollTests: XCTestCase {
     @MainActor
+    func testMAG012CopyDismissalBelongsToCurrentSelection() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MagpieCopy-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let database = try DatabaseManager(directoryURL: directory)
+        defer { try? database.dbPool.close() }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let state = AppState(database: .success(database), pasteboard: board)
+        let repo = ClipItemRepository(dbPool: database.dbPool)
+        var first = ClipItem(contentText: "First")
+        var second = ClipItem(contentText: "Second")
+        try repo.insert(&first)
+        try repo.insert(&second)
+        let firstID = try XCTUnwrap(first.id)
+        let secondID = try XCTUnwrap(second.id)
+        var dismissals = 0
+        state.onDismiss = { [weak state] in
+            dismissals += 1
+            state?.closeHistory()
+        }
+        defer { state.closeHistory() }
+
+        state.openHistory()
+        state.searchText = "First"
+        state.copyToClipboard(id: firstID)
+        XCTAssertEqual(board.string(forType: .string), "First")
+        XCTAssertEqual(state.copiedItemID, firstID)
+        state.closeHistory()
+        state.openHistory()
+        XCTAssertNil(state.copiedItemID)
+        XCTAssertTrue(state.searchText.isEmpty)
+        state.searchText = "Second"
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(dismissals, 0)
+        XCTAssertEqual(state.searchText, "Second")
+
+        state.copyToClipboard(id: secondID)
+        state.searchText = ""
+        XCTAssertNil(state.copiedItemID)
+        state.copyToClipboard(id: firstID)
+        state.copyToClipboard(id: secondID)
+        XCTAssertEqual(board.string(forType: .string), "Second")
+        XCTAssertEqual(state.copiedItemID, secondID)
+        let didDismiss = await waitFor { dismissals > 0 }
+        XCTAssertTrue(didDismiss)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(dismissals, 1)
+        XCTAssertNil(state.copiedItemID)
+        XCTAssertTrue(state.searchText.isEmpty)
+    }
+
+    @MainActor
     func testMAG007SwiftUIScrollLoadsOlderPagesOnDemand() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MagpieHistoryScroll-" + UUID().uuidString)

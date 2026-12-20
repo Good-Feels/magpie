@@ -6,10 +6,11 @@ enum PreferencesTab: Hashable {
 
 struct PreferencesView: View {
     @EnvironmentObject private var appState: AppState
+    let softwareUpdater: SoftwareUpdater
 
     var body: some View {
         TabView(selection: $appState.preferencesTab) {
-            GeneralSettingsView()
+            GeneralSettingsView(softwareUpdater: softwareUpdater)
                 .tabItem {
                     Label("General", systemImage: "gear")
                 }

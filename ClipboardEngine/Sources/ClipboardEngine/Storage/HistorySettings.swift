@@ -5,13 +5,11 @@ public enum HistorySettings {
     public static let key = "maxHistorySize"
     public static let defaultLimit = 200
 
-    /// Run before registering defaults: existing history captured under the old
-    /// missing-key/unlimited behavior must never be silently bulk-pruned on upgrade.
+    /// Persist the first choice so a fresh library with clips won't look like
+    /// a legacy unlimited library on its next launch.
     public static func prepare(defaults: UserDefaults, hasExistingHistory: Bool) {
-        if defaults.object(forKey: key) == nil, hasExistingHistory {
-            defaults.set(0, forKey: key)
-        }
-        defaults.register(defaults: [key: defaultLimit])
+        guard defaults.object(forKey: key) == nil else { return }
+        defaults.set(hasExistingHistory ? 0 : defaultLimit, forKey: key)
     }
 
     public static func limit(in defaults: UserDefaults) -> Int {

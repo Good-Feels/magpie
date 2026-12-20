@@ -30,7 +30,8 @@ final class AppState: ObservableObject {
     }
 
     /// Set to the ID of a clip that was just copied — drives the "Copied!" animation.
-    @Published var copiedItemID: Int64?
+    @Published private(set) var copiedItemID: Int64?
+    private var copyDismissalTask: Task<Void, Never>?
 
     /// Callback set by AppDelegate to dismiss the popover.
     var onDismiss: (() -> Void)?
@@ -47,7 +48,8 @@ final class AppState: ObservableObject {
     private let analytics = AnalyticsService.shared
     private(set) var databaseManager: DatabaseManager?
     private(set) var repository: ClipItemRepository?
-    private(set) lazy var monitor = ClipboardMonitor(pollInterval: 0.5)
+    private let pasteboard: NSPasteboard
+    private lazy var monitor = ClipboardMonitor(pasteboard: pasteboard)
     let exclusionManager = ExclusionListManager()
     private(set) lazy var accessChecker = ClipboardAccessChecker()
     let mcpHistory: MCPHistoryAccess
@@ -67,7 +69,8 @@ final class AppState: ObservableObject {
         self.init(database: DatabaseStartup.open(defaults: .standard, makeDatabase: { try DatabaseManager() }))
     }
 
-    init(database: Result<DatabaseManager, Error>) {
+    init(database: Result<DatabaseManager, Error>, pasteboard: NSPasteboard = .general) {
+        self.pasteboard = pasteboard
         let historyRepository: ClipItemRepository?
         switch database {
         case .success(let dbManager):
@@ -175,6 +178,7 @@ final class AppState: ObservableObject {
     func closeHistory() {
         isHistoryOpen = false
         trackNextHistoryOpen = false
+        if copiedItemID != nil { searchText = "" }
         resetHistory()
     }
 
@@ -192,6 +196,10 @@ final class AppState: ObservableObject {
     }
 
     private func resetHistory() {
+        // Closing, reopening, or starting a new search ends the previous selection.
+        copyDismissalTask?.cancel()
+        copyDismissalTask = nil
+        copiedItemID = nil
         historyTask?.cancel()
         historyTask = nil
         historyEntries = []
@@ -269,8 +277,7 @@ final class AppState: ObservableObject {
     /// Copies the given clip's content back to the system clipboard,
     /// triggers the "Copied!" animation, then dismisses the popover.
     func copyToClipboard(id: Int64) {
-        guard let item = try? repository?.fetch(id: id) else { return }
-        let pasteboard = NSPasteboard.general
+        guard isHistoryOpen, let item = try? repository?.fetch(id: id) else { return }
         guard ClipboardContent.restore(item, to: pasteboard) else { return }
 
         // Tell the monitor to ignore this change
@@ -278,12 +285,15 @@ final class AppState: ObservableObject {
         analytics.trackClipRestored(contentType: item.contentType)
 
         // Show "Copied!" animation, then dismiss the popover
+        copyDismissalTask?.cancel()
         copiedItemID = item.id
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            self?.copiedItemID = nil
-            self?.searchText = ""
-            self?.onDismiss?()
+        copyDismissalTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self, isHistoryOpen else { return }
+            copyDismissalTask = nil
+            copiedItemID = nil
+            searchText = ""
+            onDismiss?()
         }
     }
 

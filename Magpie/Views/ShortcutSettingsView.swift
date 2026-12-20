@@ -31,7 +31,7 @@ struct ShortcutSettingsView: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button("Set Default (\(KeyboardShortcuts.Shortcut.layoutAwareDefault))") {
+                    Button("Set Default (\(KeyboardShortcuts.Shortcut.layoutAwareDefault.description))") {
                         KeyboardShortcuts.setShortcut(
                             .layoutAwareDefault,
                             for: .toggleClipboardHistory

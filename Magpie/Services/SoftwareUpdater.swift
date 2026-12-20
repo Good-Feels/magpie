@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Sparkle
 
-/// Wraps Sparkle's `SPUStandardUpdaterController` to expose update
+/// Wraps Sparkle's `SPUUpdater` to expose update
 /// functionality to SwiftUI views and provide a manual fallback path.
 ///
 /// For direct distribution (non-MAS): checks `appcast.xml` for updates,
@@ -10,18 +10,16 @@ import Sparkle
 /// For MAS builds: Sparkle is linked but unused — updates come from the App Store.
 @MainActor
 final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
-    private static let updateCheckInterval: TimeInterval = 60 * 60 * 8
     private static let latestReleaseURL = URL(string: "https://github.com/Good-Feels/magpie/releases/latest")!
 
-    /// Whether Sparkle should check for updates automatically on launch.
-    @Published var automaticallyChecksForUpdates: Bool {
-        didSet {
-            updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
-        }
+    /// Sparkle owns this preference, including changes from its permission dialog.
+    var automaticallyChecksForUpdates: Bool {
+        get { updater.automaticallyChecksForUpdates }
+        set { updater.automaticallyChecksForUpdates = newValue }
     }
 
     /// Whether an update check is currently in progress.
-    @Published var canCheckForUpdates: Bool = false
+    @Published private(set) var canCheckForUpdates = false
 
     private lazy var userDriver = ReleaseAwareUserDriver(hostBundle: .main)
 
@@ -33,25 +31,26 @@ final class SoftwareUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
             delegate: self
         )
     }()
-    private var observation: NSKeyValueObservation?
+    private var canCheckObservation: NSKeyValueObservation?
+    private var automaticChecksObservation: NSKeyValueObservation?
 
-    override init() {
-        automaticallyChecksForUpdates = false
-
-        super.init()
-
+    /// Start once at GUI launch, independently of whether Settings is opened.
+    func start() {
+        guard canCheckObservation == nil, Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
         do {
             try updater.start()
         } catch {
             userDriver.showUpdaterError(error, acknowledgement: {})
+            return
         }
 
-        automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
-        updater.updateCheckInterval = Self.updateCheckInterval
+        automaticChecksObservation = updater.observe(\.automaticallyChecksForUpdates) { [weak self] _, _ in
+            Task { @MainActor in self?.objectWillChange.send() }
+        }
 
         // Observe canCheckForUpdates via KVO so the UI can disable
         // the button while a check is in progress.
-        observation = updater.observe(
+        canCheckObservation = updater.observe(
             \.canCheckForUpdates,
             options: [.initial, .new]
         ) { [weak self] updater, _ in

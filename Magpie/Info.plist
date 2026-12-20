@@ -36,6 +36,8 @@
 	<true/>
 	<key>SUFeedURL</key>
 	<string>https://raw.githubusercontent.com/Good-Feels/magpie/main/appcast.xml</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>28800</integer>
 	<key>SUPublicEDKey</key>
 	<string>0dQVW6yF+E38OwNjyUjaId0tYBObsmCdS67qlM8nnuo=</string>
 </dict>

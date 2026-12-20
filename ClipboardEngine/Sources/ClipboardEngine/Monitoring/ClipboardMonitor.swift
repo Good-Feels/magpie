@@ -52,16 +52,12 @@ public final class ClipboardMonitor: ObservableObject {
     /// Starts polling. The `onNewClip` callback fires on the main thread
     /// each time new content is detected.
     public func start(onNewClip: @escaping (NSPasteboard) -> Void) {
-        // Invalidate any existing timer to prevent duplicates
-        timer?.invalidate()
-
         self.onNewClip = onNewClip
+        guard timer == nil else { return }
         sourceInterval = ClipboardSourceInterval(
             initialBundleID: currentSourceBundleID()
         )
-        if let activationObserver {
-            activationCenter.removeObserver(activationObserver)
-        }
+        sourceBundleIDsForCurrentChange = []
         activationObserver = activationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main
@@ -73,6 +69,9 @@ public final class ClipboardMonitor: ObservableObject {
                 self.sourceInterval.observe(self.activatedBundleID(notification))
             }
         }
+        // Copies made while stopped have no reliable source evidence. Only
+        // capture changes after the activation observer is back in place.
+        lastChangeCount = pasteboard.changeCount
         timer = Timer.scheduledTimer(
             withTimeInterval: pollInterval,
             repeats: true

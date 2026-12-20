@@ -6,7 +6,7 @@ struct GeneralSettingsView: View {
     @EnvironmentObject var appState: AppState
 
     @StateObject private var launchService = LaunchAtLoginService()
-    @StateObject private var softwareUpdater = SoftwareUpdater()
+    @ObservedObject var softwareUpdater: SoftwareUpdater
     @ObservedObject private var analyticsService = AnalyticsService.shared
 
     @AppStorage(HistorySettings.key) private var maxHistorySize: Int = HistorySettings.defaultLimit

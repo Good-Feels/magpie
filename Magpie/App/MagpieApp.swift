@@ -23,9 +23,7 @@ struct MagpieApp: App {
         // This Settings scene is kept as a fallback for the standard
         // macOS app menu, but the primary path is AppDelegate.openSettings().
         Settings {
-            PreferencesView()
-                .environmentObject(appDelegate.appState)
-                .environmentObject(appDelegate.appState.exclusionManager)
+            appDelegate.settingsView
         }
         .commands {
             CommandGroup(replacing: .appTermination) {

@@ -11,7 +11,8 @@ import KeyboardShortcuts
 ///   • Showing first-launch onboarding
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
-    let appState = AppState()
+    let appState: AppState
+    let softwareUpdater = SoftwareUpdater()
     private let analytics = AnalyticsService.shared
     private let diagnostics = AppSessionDiagnostics.shared
     private let launchAtLoginService = LaunchAtLoginService()
@@ -32,6 +33,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var hasShownLoginItemProblem = false
     private var cancellables = Set<AnyCancellable>()
 
+    override convenience init() {
+        self.init(appState: AppState())
+    }
+
+    init(appState: AppState) {
+        self.appState = appState
+        super.init()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         diagnostics.beginSession()
         beginPersistenceActivity()
@@ -50,6 +60,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         setupAccessStateMonitoring()
         setupRecoveryMonitoring()
         appState.mcpHistory.restorePreference()
+        softwareUpdater.start()
 
         // Give AppState callbacks for dismiss and settings
         appState.onDismiss = { [weak self] in
@@ -382,6 +393,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     // MARK: - Recovery Monitoring
 
     private func registerGlobalShortcut() {
+        // KeyboardShortcuts appends listeners. Replace ours on wake and
+        // display changes so a single key release always toggles once.
+        KeyboardShortcuts.removeHandler(for: .toggleClipboardHistory)
         KeyboardShortcuts.onKeyUp(for: .toggleClipboardHistory) { [weak self] in
             self?.togglePopover(trigger: "global_shortcut")
         }
@@ -576,6 +590,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     // MARK: - Settings Window
 
+    var settingsView: some View {
+        PreferencesView(softwareUpdater: softwareUpdater)
+            .environmentObject(appState)
+            .environmentObject(appState.exclusionManager)
+    }
+
     func openSettings(tab: PreferencesTab? = nil) {
         closePopover()
         if let tab { appState.preferencesTab = tab }
@@ -585,10 +605,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-
-        let settingsView = PreferencesView()
-            .environmentObject(appState)
-            .environmentObject(appState.exclusionManager)
 
         let hostingController = NSHostingController(rootView: settingsView)
         let window = NSWindow(contentViewController: hostingController)

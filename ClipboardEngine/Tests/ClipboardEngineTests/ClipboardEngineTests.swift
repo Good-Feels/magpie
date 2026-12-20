@@ -144,6 +144,42 @@ final class ClipboardEngineTests: XCTestCase {
         monitor.checkForChanges()
         XCTAssertTrue(received)
     }
+    @MainActor func testMAG002ResumeSkipsCopiesFromUnobservedIntervals() async throws {
+        let pb = pasteboard()
+        let center = NotificationCenter()
+        var active = "test.editor"
+        let monitor = ClipboardMonitor(pollInterval: 60, pasteboard: pb,
+            currentSourceBundleID: { active }, activationCenter: center,
+            activatedBundleID: { $0.userInfo?["id"] as? String })
+        defer { monitor.stop() }
+        func activate(_ id: String) {
+            active = id
+            center.post(name: NSWorkspace.didActivateApplicationNotification, object: nil, userInfo: ["id": id])
+        }
+        var received: [String] = []
+        let capture: (NSPasteboard) -> Void = { board in
+            if let text = self.read(board, observed: monitor.sourceBundleIDsForCurrentChange,
+                                    excluded: ["test.excluded"])?.contentText {
+                received.append(text)
+            }
+        }
+        for _ in 0..<2 {
+            activate("test.excluded")
+            pb.clearContents()
+            XCTAssertTrue(pb.setString("Unobserved copy", forType: .string))
+            activate("test.editor")
+            monitor.start(onNewClip: capture)
+            monitor.checkForChanges()
+            XCTAssertTrue(received.isEmpty)
+            monitor.stop()
+        }
+        monitor.start(onNewClip: capture)
+        pb.clearContents()
+        XCTAssertTrue(pb.setString("First allowed copy", forType: .string))
+        monitor.checkForChanges()
+        monitor.checkForChanges()
+        XCTAssertEqual(received, ["First allowed copy"])
+    }
     @MainActor func testMAG002GenerationChangeDuringLazyPayloadIsRejected() async throws {
         let pb = pasteboard()
         let provider = ReplacingPasteboardProvider()
@@ -196,6 +232,26 @@ final class ClipboardEngineTests: XCTestCase {
         XCTAssertFalse(rows.contains { $0.contentText == "Clip 0" })
         XCTAssertTrue(rows.contains { $0.contentText == "Clip 204" })
     }
+    func testMAG003FreshLimitSurvivesRelaunchWithHistory() throws {
+        let prefs = defaults()
+        let dir = try directory()
+        let first = try DatabaseStartup.open(defaults: prefs) { try DatabaseManager(directoryURL: dir) }.get()
+        var initial = ClipItem(contentText: "First launch")
+        try ClipItemRepository(dbPool: first.dbPool).record(&initial, maxUnpinnedCount: HistorySettings.limit(in: prefs))
+        try first.dbPool.close()
+
+        // A new process has no registration defaults left over from the first launch.
+        prefs.setVolatileDomain([:], forName: UserDefaults.registrationDomain)
+        let reopened = try DatabaseStartup.open(defaults: prefs) { try DatabaseManager(directoryURL: dir) }.get()
+        defer { try? reopened.dbPool.close() }
+        let repo = ClipItemRepository(dbPool: reopened.dbPool)
+        XCTAssertEqual(HistorySettings.limit(in: prefs), 200)
+        for n in 1...205 {
+            var item = ClipItem(contentText: "Next launch \(n)")
+            try repo.record(&item, maxUnpinnedCount: HistorySettings.limit(in: prefs))
+        }
+        XCTAssertEqual(try repo.fetchAll().count, 200)
+    }
     func testMAG003LegacyMissingPreferencePreservesAllHistoryAsUnlimited() throws {
         let db = try database()
         let repo = ClipItemRepository(dbPool: db.dbPool)
@@ -224,6 +280,33 @@ final class ClipboardEngineTests: XCTestCase {
         XCTAssertEqual(try repo.fetchAll().count, 50)
         prefs.set(-1, forKey: HistorySettings.key)
         XCTAssertEqual(HistorySettings.limit(in: prefs), 200)
+    }
+
+    func testMAG007LiteralUnicodeSearchAcrossHistoryAndMCP() async throws {
+        let db = try database()
+        let repo = ClipItemRepository(dbPool: db.dbPool)
+        var percent = ClipItem(contentText: "50% off")
+        var underscore = ClipItem(contentText: "one_two")
+        var accented = ClipItem(contentText: "CAFÉ")
+        var file = ClipItem(contentFilePath: "/synthetic/RÉSUMÉ.txt", contentFilePathsJSON: "malformed", contentType: "filePath")
+        var group = ClipItem(contentFilePath: "/first", contentFilePathsJSON: #"["\/first","\/dir\/second.txt"]"#,
+                             contentType: "filePath")
+        try repo.insert(&percent)
+        try repo.insert(&underscore)
+        try repo.insert(&accented)
+        try repo.insert(&file)
+        try repo.insert(&group)
+        let queries = [("%", percent.id), ("_", underscore.id), ("café", accented.id),
+                       ("résumé", file.id), ("/dir/second", group.id)]
+        for (query, id) in queries {
+            let expected = [try XCTUnwrap(id)]
+            let page = try await repo.historyPage(query: query, after: nil, limit: 60)
+            XCTAssertEqual(page.totalCount, 1, query)
+            XCTAssertEqual(page.entries.map(\.id), expected, query)
+            XCTAssertEqual(try repo.search(query: query).compactMap(\.id), expected, query)
+            XCTAssertEqual(try repo.searchHistoryPreviews(query: query, offset: 0, limit: 20).map(\.id), expected, query)
+        }
+        XCTAssertTrue(try repo.search(query: "[\"").isEmpty, "JSON delimiters are not copied content")
     }
 
     func testMAG007UnlimitedPagesReachOldClipsWithIdenticalTimestamps() async throws {

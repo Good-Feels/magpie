@@ -4,6 +4,7 @@ Run from the Magpie repository on macOS with Xcode/Swift installed:
 
 ```sh
 python3 scripts/test-regressions.py
+python3 scripts/test-app-lifecycle.py
 ```
 
 The saved executable runs both the root suite and the dependent `ClipboardEngine` suite. SwiftPM does not run a dependency package's tests as part of the root suite. Each suite has a ten-minute acquisition/build/test limit; timeout stops its process group. All preexisting app and keeper tests remain. Results, exact commands, source hashes and product-only coverage summaries go in ignored `test-results/<UTC timestamp>/`. Preserve reviewed, sanitized release receipts under `Tests/evidence/`. Use `--help` for scratch/cache/output overrides.
@@ -21,9 +22,11 @@ Preconditions: exact committed `Package.resolved` files, network or populated de
 | MAG-002-B | `testMAG002ExcludedSourceToEditorWithinPollingIntervalIsRejected`, `testMAG002BriefExcludedAppBetweenPollsIsRemembered`, `testMAG002MonitorActivationNotificationsReachCaptureGate` | Excluded-app-to-editor transitions and brief intervening activations are rejected through the production notification observer/poll/capture policy; evidence is recorded synchronously; the next clean interval can capture |
 | MAG-002-C | `testMAG002SourceHintCannotOverrideObservedExclusion`, `testMAG002GenerationChangeDuringLazyPayloadIsRejected` | Untrusted origin hints cannot allow excluded content; a clipboard generation change during lazy decoding aborts capture |
 | MAG-002-D | `testMAG002AllowedTextAndRichTextStillCaptureAndRestore` | Ordinary allowed text and RTF remain usable |
+| MAG-002-E | `testMAG002ResumeSkipsCopiesFromUnobservedIntervals` | Copies made before the first start or during a pause are ignored. The first new copy after restart is captured once. |
 | MAG-003-A | `testMAG003FreshInstallUses200AndPreservesPins` | 205 unpinned writes retain the newest 200, plus a protected pin |
-| MAG-003-B | `testMAG003LegacyMissingPreferencePreservesAllHistoryAsUnlimited` | Existing no-key history receives explicit unlimited before default registration; 205 legacy rows and the next clip survive |
+| MAG-003-B | `testMAG003LegacyMissingPreferencePreservesAllHistoryAsUnlimited` | History without a saved limit stays Unlimited on upgrade. All 205 legacy rows and the next clip survive. |
 | MAG-003-C | `testMAG003ExplicitUnlimitedAndFinitePreferencesAreRespected` | Explicit zero and finite limits remain effective; invalid negative values fall back to 200 |
+| MAG-003-D | `testMAG003FreshLimitSurvivesRelaunchWithHistory` | After reopening a fresh database with a clip and clearing volatile defaults, the 200-clip limit still applies. |
 | MAG-004-A | `testMAG004TwoFilesPersistReopenAndRestoreInOrder` | Full file selection survives GRDB save, reopen and pasteboard restoration in order |
 | MAG-004-B | `testMAG004ChangedSecondFileAndOrderAreNotDeduplicated`, `testFullPayloadDedupPreservesFormattingAndContentType` | Full payload identity controls dedup; changed second file/order/format survives; exact consecutive duplicates are skipped |
 | MAG-004-C | `testMAG004LegacySingleFileAndMalformedGroupFallback`, `testMAG004V1MigrationPreservesLegacyPinnedSingleFile` | Nullable v2 migration preserves v1 rows/pins; malformed grouped metadata falls back to the legacy single path |
@@ -35,12 +38,20 @@ Preconditions: exact committed `Package.resolved` files, network or populated de
 | MAG-007-A | `testMAG007UnlimitedPagesReachOldClipsWithIdenticalTimestamps` | Unlimited keeps 1,207 clips. Pages preserve pin and timestamp ordering without gaps or duplicates. Search covers unloaded history and a deleted page boundary does not invalidate the next page. |
 | MAG-007-B | `testMAG007PagedPreviewsPreserveClipActionsAndSharedIDs` | Bounded previews still find full-text matches. Full image, rich-text and legacy file payloads remain available by ID. Pinning, retention and clearing update which IDs exist. |
 | MAG-007-C | `testMAG007SwiftUIScrollLoadsOlderPagesOnDemand` | The production SwiftUI list starts with 60 previews. Scrolling its AppKit document view loads all 1,207 synthetic text and image clips without duplicates. Thumbnail sizing, pin reorder and a rapid search change also pass. |
+| MAG-007-D | `testMAG007LiteralUnicodeSearchAcrossHistoryAndMCP` | History and MCP agree on literal percent signs, underscores, accented text and file paths. Malformed file metadata does not interrupt search. |
 | MAG-008-A | `testMAG008ClaudeExtensionPackagesTheCurrentMagpiePath` | The generated extension includes a Claude manifest, stdio launcher and the exact Magpie executable path. Reconnecting from a new path replaces the cached installer. |
 | MAG-008-B | `testMAG008ChatGPTPromptUsesActualPathAndPrivateSetup` | The generated Codex prompt preserves an executable path containing spaces and apostrophes. It uses a private tunnel and a synthetic verification clip. |
 | MAG-008-C | `scripts/test-mcp-clients.py prepare-connection-app`, Claude Desktop | The production connection button opens the installer. The installed extension starts and a new chat reads the proof from beyond the search preview. Deleting the clip makes it disappear from a new search. |
 | MAG-008-D | `scripts/test-mcp-clients.py verify-codex` | A fresh local Codex session runs the installed extension launcher, calls both tools, and returns the same proof. |
 | MAG-008-E | `scripts/test-mcp-clients.py verify-connection-stdio` | The packaged launcher retrieves the sample and honors deletion in a host whose JavaScript streams are separate from its native standard input and output. |
 | MAG-009 | `UpdateNoticeTests` | A returning user sees the MCP tip once. A fresh install uses onboarding, a later upgrade summarizes the bundled notes, and a downgrade does not replay a previously seen update. |
+| MAG-010 | `scripts/test-app-lifecycle.py` | One key release toggles the popover once at launch, after wake and after a display change. |
+| MAG-011 | `scripts/test-app-lifecycle.py` | Sparkle becomes ready before opening Settings. Opening Settings preserves the running updater and the opt-out from automatic checks. |
+| MAG-012 | `testMAG012CopyDismissalBelongsToCurrentSelection` | A delayed dismissal cannot clear a reopened popover or a new search. Rapid selections restore the last clip and dismiss once. |
+
+Run the lifecycle script immediately after a successful native build, passing the same `--root-scratch` to both commands if customized. It uses the Xcode SwiftPM debug objects, the pinned KeyboardShortcuts dispatcher with a simulated Carbon backend, and the real app delegate and Sparkle. The fixture posts wake and display notifications, briefly opens a test popover and Settings, and counts toggles in its private lifecycle log. It uses a unique bundle ID, a temporary home and a named pasteboard. Automatic checks and analytics are disabled. The test does not download or install an update.
+
+The lifecycle runner allows 90 seconds for each compilation and 20 seconds for the fixture. It removes the temporary bundle and home on exit. Commands, hashes, platform and scenario outcomes are in `test-results/<UTC timestamp>-lifecycle/lifecycle.log`.
 
 The MCP tests use private temporary home directories, synthetic clips, and bounded subprocess and socket waits. Claude Desktop and ChatGPT account connections are separate from this regression runner.
 

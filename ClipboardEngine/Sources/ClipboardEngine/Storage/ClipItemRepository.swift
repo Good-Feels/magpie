@@ -67,15 +67,7 @@ public struct ClipItemRepository: Sendable {
     /// Reads bounded previews for an assistant without materializing clip payloads or counting every match.
     public func searchHistoryPreviews(query: String, offset: Int, limit: Int) throws -> [ClipHistoryEntry] {
         try dbPool.read { db in
-            let all = ClipItem.all()
-            let term = query.localizedLowercase
-            let request = query.isEmpty ? all : all.filter(sql: """
-                instr(swiftLocalizedLowercaseString(contentText), ?) > 0
-                OR instr(swiftLocalizedLowercaseString(previewText), ?) > 0
-                OR instr(swiftLocalizedLowercaseString(contentFilePath), ?) > 0
-                OR instr(swiftLocalizedLowercaseString(contentFilePathsJSON), ?) > 0
-                """, arguments: [term, term, term, term])
-            return try previews(orderedHistory(request)).limit(limit, offset: offset).fetchAll(db)
+            try previews(orderedHistory(matchingHistory(query))).limit(limit, offset: offset).fetchAll(db)
         }
     }
 
@@ -108,10 +100,18 @@ public struct ClipItemRepository: Sendable {
 
     private func matchingHistory(_ query: String) -> QueryInterfaceRequest<ClipItem> {
         guard !query.isEmpty else { return ClipItem.all() }
-        let pattern = "%\(query)%"
-        return ClipItem.filter(
-            ClipItem.Columns.contentText.like(pattern) || ClipItem.Columns.previewText.like(pattern)
-        )
+        // Match literal substrings, including % and _, with the same case
+        // conversion on both sides for the popover and assistant searches.
+        let term = query.localizedLowercase
+        return ClipItem.filter(sql: """
+            instr(swiftLocalizedLowercaseString(contentText), ?) > 0
+            OR instr(swiftLocalizedLowercaseString(previewText), ?) > 0
+            OR instr(swiftLocalizedLowercaseString(contentFilePath), ?) > 0
+            OR (contentFilePathsJSON IS NOT NULL AND EXISTS (
+                SELECT 1 FROM json_each(CASE WHEN json_valid(contentFilePathsJSON) THEN contentFilePathsJSON END)
+                WHERE type = 'text' AND instr(swiftLocalizedLowercaseString(value), ?) > 0
+            ))
+            """, arguments: [term, term, term, term])
     }
 
     private func orderedHistory(_ request: QueryInterfaceRequest<ClipItem>) -> QueryInterfaceRequest<ClipItem> {
