@@ -61,7 +61,7 @@ You have something important on your clipboard. Now you need to copy something e
 
 ### Mac App Store
 
-The [App Store configuration](docs/app-store.md) is in local testing. Use the direct download for the public version.
+We submitted Magpie – Clipboard History 1.0.23 to Apple for review. The [direct download](https://github.com/Good-Feels/magpie/releases/latest) is available now. If you already use that edition, choose **Settings → General → Check for Updates Now**.
 
 ### Download (Direct)
 
@@ -142,7 +142,7 @@ Turn on **Allow access to clipboard history** in **Magpie → Settings → MCP**
 - [x] Keyboard navigation and direct paste into the previous app
 - [x] Named pins and searchable link titles
 - [x] Sparkle auto-updates (direct download)
-- [ ] Mac App Store submission
+- [x] [Mac App Store submission](docs/app-store.md)
 - [ ] CLI (`magpie list`, `magpie search`, `magpie copy`)
 - [ ] Fill-in templates
 

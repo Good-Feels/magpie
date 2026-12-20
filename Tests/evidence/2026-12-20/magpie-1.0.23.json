@@ -184,6 +184,25 @@
       "project-store.yml": "1b47577c3328ac852bbf34e1c0645dd32980af0fb63d22031f6c2547de1f1861",
       "Support/AppStore/PrivacyInfo.xcprivacy": "fd4b1f41183acac5e22074181582d0fb51cb24957043aedf6117830ea5b00af5",
       "docs/privacy.html": "854168ebe6067dbe28d0de13fc2b477f64403a982cae6ccd25b02d9b982da891"
+    },
+    "submission": {
+      "date_utc": "2026-12-20",
+      "app_id": "6849730368",
+      "platform": "macOS",
+      "version": "1.0.23",
+      "build": "24",
+      "state_at_submission": "Waiting for Review",
+      "price": "Free",
+      "availability": "174 storefronts. China mainland excluded.",
+      "release": "Automatic after approval",
+      "browser": "Google Chrome",
+      "checks": [
+        "App Store Connect showed 1 Item Submitted and 1.0.23 Waiting for Review.",
+        "Version and build verified in the single-item review draft.",
+        "Three uploaded screenshots, review notes, support URL, privacy policy and privacy responses confirmed.",
+        "Apple calculated a 4+ global rating with regional exceptions."
+      ],
+      "validation": "Initial global selection required additional mainland China declarations. Owner requested exclusion. Apple accepted the remaining 174 regions."
     }
   },
   "resolved": [
