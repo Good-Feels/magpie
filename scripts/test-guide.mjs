@@ -16,7 +16,7 @@ const docs = join(root, "docs");
 const dir = join(root, "test-results", new Date().toISOString().replace(/\D/g,"").slice(0,14) + "-guide");
 await mkdir(dir, {recursive:true});
 const report = {platform: platform() + " " + release(), revision: execFileSync("git", ["rev-parse","HEAD"], {cwd: root,encoding:"utf8"}).trim(), hashes:{}, scenarios:[]};
-for (const name of ["scripts/test-guide.mjs","docs/index.html","docs/styles.css","docs/guide.html","docs/guide.js","docs/guide.css"]) {
+for (const name of ["scripts/test-guide.mjs","docs/index.html","docs/styles.css","docs/guide.html","docs/guide.js","docs/guide.css","docs/privacy.html"]) {
   report.hashes[name] = createHash("sha256").update(await readFile(join(root,name))).digest("hex");
 }
 const mime = {".js":"text/javascript",".css":"text/css",".html":"text/html",".png":"image/png",".webp":"image/webp"};
@@ -85,6 +85,19 @@ try {
     }
     await page.getByText("Which version am I using?").click();
     assert.ok(await page.getByText(/The GitHub edition/).isVisible());
+    const help = page.locator("#help");
+    assert.equal(await help.getByRole("link",{name:"open a GitHub issue"}).getAttribute("href"),
+      "https://github.com/Good-Feels/magpie/issues");
+    assert.ok((await help.getByRole("link",{name:"hello@getgoodfeels.com"}).getAttribute("href")).startsWith("mailto:hello@getgoodfeels.com"));
+    await help.getByRole("link",{name:"Mac App Store privacy policy"}).click();
+    await page.getByRole("heading",{name:"Privacy policy",exact:true}).waitFor();
+    assert.ok(page.url().endsWith("/privacy.html"));
+    assert.equal(await page.locator("#sharing h3").count(),3);
+    assert.match(await page.locator("#delete").innerText(),/Clear All History/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "privacy overflow at " + width);
+    await page.screenshot({path:join(dir,width+"-privacy.png")});
+    await page.getByRole("link",{name:"Support",exact:true}).click();
+    assert.ok(page.url().endsWith("guide.html#help"));
     await page.getByRole("link",{name:"Magpie home"}).first().click();
     assert.equal(page.url(),base);
     assert.deepEqual(errors,[]);
