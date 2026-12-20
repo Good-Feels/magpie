@@ -1,0 +1,193 @@
+{
+  "version": "1.0.23",
+  "build": 24,
+  "os": "macOS 27.2.1 on Apple silicon",
+  "direct": {
+    "release": "https://github.com/Good-Feels/magpie/releases/tag/v1.0.23",
+    "revision": "032e318fc55edb7252a8bc9515bfc41c31f12da2",
+    "build_revision": "c06bb55b504f05935f44ed10e24e63e139cf00d9",
+    "arch": "arm64",
+    "notarization": "Accepted. Stapled disk image and trusted application verified.",
+    "command": "python3 scripts/test-release-artifacts.py --published",
+    "status": "passed",
+    "sha256": {
+      "scripts/test-release-artifacts.py": "d9574db7fe1388a817be5d2f82b68e50fb8877460b4d92b3fbc088cabb6a872a",
+      "dist/Magpie.dmg": "013e037f9ffed8601820019c315b7f3c7e449163581a97e1fbc3174a0678089b",
+      "dist/Magpie.dmg.sha256": "e8737f281518a77faab416499c16f553221230f8d8faa259db52e88d09daf6a0",
+      "appcast.xml": "49ee18b62dee3e13935ddcf889460aafc79cab36b06702f1cbe2bef36e19fc60"
+    },
+    "observed": [
+      "Verified v1.0.23 (24) 013e037f9ffed8601820019c315b7f3c7e449163581a97e1fbc3174a0678089b",
+      "Verified public https://raw.githubusercontent.com/Good-Feels/magpie/main/appcast.xml",
+      "Verified public https://github.com/Good-Feels/magpie/releases/download/v1.0.23/Magpie.dmg",
+      "Verified public https://github.com/Good-Feels/magpie/releases/download/v1.0.23/Magpie.dmg.sha256"
+    ],
+    "update_install": "Unrun by request. Installed production app preserved for owner testing."
+  },
+  "native": {
+    "run": "20261220T031308Z",
+    "command": "python3 scripts/test-regressions.py --root-scratch .build/mcp-regression-root --cache-path .build/mcp-cache",
+    "passed": {
+      "app": 63,
+      "keeper": 9,
+      "engine": 27
+    },
+    "failed": 0,
+    "runner_sha256": "1f1fe1ff515b141f45eb2ed8b7111996677e9a7170b6b5a1f9481c0239259475"
+  },
+  "lifecycle": {
+    "run": "20261220T031320Z-lifecycle",
+    "command": "python3 scripts/test-app-lifecycle.py --root-scratch .build/mcp-regression-root --check-public-title",
+    "observed": [
+      "PASS MAG-011 Sparkle ready at GUI launch with automatic checks disabled",
+      "PASS MAG-013 new, upgraded, cleared and customized shortcuts",
+      "PASS MAG-010 one toggle after launch",
+      "PASS MAG-010 one toggle after wake",
+      "PASS MAG-010 one toggle after screen_change",
+      "PASS MAG-017 local arrow, Command–Return and Escape in the real popover",
+      "PASS MAG-018 paste reached only the synthetic receiver",
+      "PASS MAG-011 Settings opened with updater still ready and automatic checks disabled",
+      "PASS MAG-019 fetched and searched the public guide title, preserving the URL"
+    ],
+    "sha256": {
+      "scripts/test-app-lifecycle.py": "d96cd2718eb5bd1e16211861ffdecbf859f70fb3d985aecf6e2a02fabb645464",
+      "Tests/Fixtures/AppLifecycleFixture.swift": "3901a29aa6a710ee00366e15f32d2eb93dec1c9689a5de1993d656e180e40f54",
+      "Tests/Fixtures/PasteReceiver.swift": "bd69b5708aebada0fb805cb461b427cdbaf7b7ba0a66899bbe7a6a500aab43a6"
+    }
+  },
+  "chrome": [
+    {
+      "run": "20261220031315-guide",
+      "site": "local guide",
+      "head": "b8f98d27c444df6ed82e9759f02c121b6f4f8d9c",
+      "browser": "Google Chrome 159.0.8154.112",
+      "script_sha256": "3d6b75dfc0205699ca885233b573b08ef4e7bbf937776d9eae7c01f8e481346b",
+      "scenarios": [
+        {
+          "id": "MAG-WEB-1440",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-390",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-320",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "run": "20261220031707-guide",
+      "site": "public guide",
+      "head": "032e318fc55edb7252a8bc9515bfc41c31f12da2",
+      "browser": "Google Chrome 159.0.8154.112",
+      "script_sha256": "3d6b75dfc0205699ca885233b573b08ef4e7bbf937776d9eae7c01f8e481346b",
+      "scenarios": [
+        {
+          "id": "MAG-WEB-1440",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-390",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-320",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "run": "20261220032109-guide",
+      "site": "local guide and privacy",
+      "head": "032e318fc55edb7252a8bc9515bfc41c31f12da2",
+      "browser": "Google Chrome 159.0.8154.112",
+      "script_sha256": "3aac04670ee251aacdd0dc16373e265613ab5ae543ec99fc45245c7bc7db4ef6",
+      "scenarios": [
+        {
+          "id": "MAG-WEB-1440",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-390",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-320",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "run": "20261220032230-guide",
+      "site": "public guide and privacy",
+      "head": "2b3a7964f3336b449c8831c755c78de95485d3c0",
+      "browser": "Google Chrome 159.0.8154.112",
+      "script_sha256": "3aac04670ee251aacdd0dc16373e265613ab5ae543ec99fc45245c7bc7db4ef6",
+      "scenarios": [
+        {
+          "id": "MAG-WEB-1440",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-390",
+          "status": "passed"
+        },
+        {
+          "id": "MAG-WEB-320",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "store": {
+    "package": {
+      "scenario": "MAG-STORE-PACKAGE",
+      "status": "passed",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "revision": "2b3a7964f3336b449c8831c755c78de95485d3c0",
+      "script_sha256": "09ac9bcea4c0aba0dfe409115b2bb045488cc27a9171f5721e3a8df82626d7b0",
+      "package_sha256": "666dfe04670d2b47f98317f5ba3aad5be331ce5d23ae187a3c2dd7fdb2ddd09a",
+      "checks": [
+        "installer identity",
+        "single application",
+        "app signature",
+        "bundle and category",
+        "version",
+        "sandbox and signed entitlements",
+        "Mac Store provisioning",
+        "universal app",
+        "no direct updater, analytics or recovery agent",
+        "privacy manifest",
+        "privacy link"
+      ],
+      "version": "1.0.23",
+      "build": "24"
+    },
+    "distribution": "Apple Distribution, Mac Installer Distribution, Xcode 27.3. Mac App Store Connect processed build 24 on 2026-12-20 UTC. No installation on this Mac.",
+    "screens": {
+      "command": "python3 scripts/store-screenshots.py",
+      "run": "20261220T031931Z",
+      "status": "passed",
+      "observed": "Three 2560x1600 opaque RGB PNGs with synthetic data, light and dark appearances and pin editor. All three present on the macOS version.",
+      "png_sha256": {
+        "01-history.png": "e27c155c0787a0e16ced865ce6614922a33296a55c7b54d9a7132f0fb7825c15",
+        "02-search.png": "9bea4f987963055c5e1bb924dcb2064fd569e1fd83c6e34d95a177bec297b57e",
+        "03-pins.png": "42f285f0d39e45ca90a4bf70e430075c0bf6c912f598fd1878c1ab2d2ab06dd4"
+      }
+    },
+    "sha256": {
+      "scripts/store-screenshots.py": "c24042b81dccee67333c549938d137e3950fc93a600d48526199294a1fec6e9d",
+      "Tests/Fixtures/StoreScreenshots.swift": "18427f8b2c3bdc44add2fa061db3e501e3118b28a1ab7814ab50752180bbcaae",
+      "Magpie/Views/AboutView.swift": "f0d5441e8422d1f9e9c5cdbfdc08f0d768231e853005b5cc5be7bc24291790ef",
+      "project-store.yml": "1b47577c3328ac852bbf34e1c0645dd32980af0fb63d22031f6c2547de1f1861",
+      "Support/AppStore/PrivacyInfo.xcprivacy": "fd4b1f41183acac5e22074181582d0fb51cb24957043aedf6117830ea5b00af5",
+      "docs/privacy.html": "854168ebe6067dbe28d0de13fc2b477f64403a982cae6ccd25b02d9b982da891"
+    }
+  },
+  "resolved": [
+    "Initial Store export lacked an Xcode account, Mac installer identity and profile. The matched identities, verified profile and signed package passed the final export and inspection.",
+    "An initial screenshot attempt used an unsupported bitmap layout. The final fixture uses an opaque RGB drawing surface."
+  ]
+}

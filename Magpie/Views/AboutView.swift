@@ -24,6 +24,9 @@ struct AboutView: View {
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
+                #if MAGPIE_APP_STORE
+                Link("Privacy Policy", destination: URL(string: "https://good-feels.github.io/magpie/privacy.html")!)
+                #endif
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
