@@ -434,6 +434,12 @@ section {
   transform: translateY(0);
 }
 
+@media (max-width: 540px) {
+  .top-links { gap: 0.6rem; font-size: 0.9rem; }
+  .top-links a[href="https://github.com/Good-Feels/magpie"] { display: none; }
+  .pill { padding: 0.4rem 0.65rem; }
+}
+
 @media (max-width: 980px) {
   .hero-grid,
   .feature-grid,

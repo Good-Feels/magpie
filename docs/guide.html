@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to use Magpie • Mac clipboard guide</title>
+  <meta name="description" content="Try a sample clipboard, find an older copy, name pins, retrieve links, and choose what Magpie saves on your Mac.">
+  <link rel="icon" href="assets/app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=Syne:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" defer></script>
+</head>
+<body class="guide">
+  <a href="#start" class="skip">Skip to instructions</a>
+  <header class="wrap">
+    <nav class="topbar" aria-label="Site">
+      <a class="brand" href="./" aria-label="Magpie home"><img class="brand-icon" src="assets/app-icon.webp" alt="" width="32" height="32">Magpie</a>
+      <div class="top-links">
+        <a href="./">Home</a>
+        <a class="pill" href="https://github.com/Good-Feels/magpie/releases/latest">Download</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <div class="wrap intro">
+      <div>
+        <p class="eyebrow">Mac user guide</p>
+        <h1>How to use Magpie</h1>
+        <p class="lead">Copied something else too soon? Find the original in your menu bar and put it back on your clipboard.</p>
+        <p><a class="btn btn-primary" href="#start">Get started ↓</a></p>
+        <p class="edition">Using 1.0.22? Your default is <kbd>⇧⌘V</kbd>. Sections marked <span class="preview">Test build</span> show what’s coming next.</p>
+      </div>
+      <section class="practice" aria-labelledby="practice-title">
+        <div class="practice-heading">
+          <h2 id="practice-title">Try a sample history</h2>
+          <button id="reset" type="button">Reset</button>
+        </div>
+        <p id="hint">Search for “studio” or “trail” and choose a result. This demo leaves your clipboard alone.</p>
+        <div class="example">
+          <label class="search-demo">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="filter" type="search" placeholder="Search sample clips…" autocomplete="off" spellcheck="false" aria-label="Search sample clips" aria-describedby="hint" role="combobox" aria-controls="clips" aria-expanded="true" aria-autocomplete="list">
+          </label>
+          <div id="clips" role="listbox" aria-label="Sample clips">
+            <div role="option" id="address" aria-selected="true">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 3 7 7-3 1-4 4-1 5-9-9 5-1 4-4zM9 15l-6 6"/></svg>
+              <span><strong>Studio address</strong><small>24 Birch Street, Suite 5</small></span>
+            </div>
+            <div role="option" id="trail" aria-selected="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 14 6-6M8 9l4-4a5 5 0 0 1 7 7l-3 3m0 0-4 4a5 5 0 0 1-7-7l3-3"/></svg>
+              <span><strong>Coastal trail map</strong><small>https://example.org/maps/48</small></span>
+            </div>
+            <div role="option" id="notes" aria-selected="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+              <span><strong>Meet at the north entrance</strong><small>Notes</small></span>
+            </div>
+          </div>
+          <p id="empty" hidden>No matches. Try a shorter search.</p>
+          <div id="result" role="status">↑ ↓ Select · Return to try a paste</div>
+        </div>
+        <noscript>Turn on JavaScript to try the demo. All instructions are below.</noscript>
+      </section>
+    </div>
+    <div class="guide-paper">
+      <div class="wrap reader">
+        <nav class="contents" aria-label="In this guide">
+          <p class="eyebrow">In this guide</p>
+          <a href="#start">Your first clip</a>
+          <a href="#keyboard">Keyboard &amp; paste</a>
+          <a href="#pins">Named pins</a>
+          <a href="#links">Smart links</a>
+          <a href="#privacy">Privacy &amp; history</a>
+          <a href="#assistants">AI assistants</a>
+          <a href="#help">Troubleshooting</a>
+        </nav>
+        <div class="chapters">
+          <section id="start">
+            <h2>Your first clip</h2>
+            <ol>
+              <li>Open Magpie on your Mac. Follow the clipboard access prompt if it appears. Look for the bird in the menu bar.</li>
+              <li>In Notes, copy a line of text with <kbd>⌘C</kbd>. Copy a different line.</li>
+              <li>Click the bird and type a word from the first line. Magpie searches older clips too, even those you haven’t scrolled to yet.</li>
+              <li>Click the result. Once you see “Copied!”, return to Notes and press <kbd>⌘V</kbd> to paste.</li>
+            </ol>
+            <p>You can also bring back rich text, pictures and groups of files. Keep the original files in place. Magpie saves references to them.</p>
+          </section>
+          <section id="keyboard">
+            <span class="preview">Test build</span>
+            <h2>Keep your hands on the keyboard</h2>
+            <p>Place the cursor where you want to paste, then press <kbd>⌃⌘V</kbd> (Control–Command–V). This leaves <kbd>⇧⌘V</kbd> available to other apps. Change the combination in <strong>Settings → Shortcuts</strong>.</p>
+            <dl class="keys">
+              <dt>Type</dt><dd>Filter the list. The first match is selected.</dd>
+              <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move through results.</dd>
+              <dt><kbd>Return</kbd></dt><dd>Paste into the previous app if enabled. Otherwise, copy the clip.</dd>
+              <dt><kbd>⌘ Return</kbd></dt><dd>Copy without pasting.</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Close history without choosing a clip.</dd>
+            </dl>
+            <h3>Turn on direct paste</h3>
+            <p>In <strong>Settings → Shortcuts</strong>, click <strong>Allow Direct Paste</strong>. Follow the macOS prompt to allow Magpie under <strong>Privacy &amp; Security → Accessibility</strong>. Magpie uses this permission to send the Paste shortcut. You can keep using click-to-copy without it.</p>
+          </section>
+          <section id="pins">
+            <h2>Keep a favorite within reach</h2>
+            <p>Right-click a clip and choose <strong>Pin</strong>. It stays at the top and doesn’t count toward your history limit. Choose <strong>Unpin</strong> to return it to the regular list.</p>
+            <h3>Name a pin <span class="preview">Test build</span></h3>
+            <p>Right-click an address, choose <strong>Name Pin</strong>, type <strong>Studio</strong> and save. Search for “studio” next time. Choosing the result copies the actual address.</p>
+            <p>Use <strong>Rename Pin</strong> to edit the name. Clear the field and choose <strong>Remove Name</strong> to keep an ordinary pin. Unpinning also removes the name.</p>
+          </section>
+          <section id="links">
+            <span class="preview">Test build</span>
+            <h2>Find a link by its title</h2>
+            <p>Copy a web address by itself. Magpie shows the domain and uses the page title when your browser includes one. Search for a word in the title, domain or original address.</p>
+            <p>If a title is missing, right-click an eligible link and choose <strong>Fetch Page Title</strong>. This contacts the website using the saved address and stores the title on your Mac. Only do this for links you trust. Copying alone never triggers a lookup.</p>
+            <p>Some links, including those with query strings, can’t be fetched. If a site redirects or doesn’t return a title, the original URL still works. You can always give the link a pin name.</p>
+          </section>
+          <section id="privacy">
+            <h2>Choose what Magpie remembers</h2>
+            <p>Click the gear at the bottom of history to open Settings.</p>
+            <ul>
+              <li><strong>Exclusions</strong> lets you add apps whose future copies should stay out of history. Remove any older sensitive clips separately.</li>
+              <li><strong>General → History</strong> sets how many unpinned clips to keep. New installations start at 200. Choose Unlimited to keep older items until you remove them.</li>
+              <li>Right-click a clip and choose <strong>Delete</strong> to remove one item. <strong>General → Clear All History</strong> removes every saved clip, including named and ordinary pins.</li>
+            </ul>
+          </section>
+          <section id="assistants">
+            <h2>Connect an AI assistant</h2>
+            <p>Access starts off. In <strong>Settings → MCP</strong>, choose <strong>Allow access to clipboard history</strong> only if you want connected assistants to read your entire saved history, including new clips. They may send content to their provider.</p>
+            <p>Choose <strong>Connect to Claude</strong> or <strong>Connect to ChatGPT</strong> and follow the setup instructions. Switch access off to stop future reads. <a href="https://github.com/Good-Feels/magpie/blob/main/docs/MCP.md">Read the full connection guide →</a></p>
+          </section>
+          <section id="help">
+            <h2>Troubleshooting</h2>
+            <details><summary>Why is my history empty?</summary><p>Check the access prompt in Magpie and your Exclusions list. Then copy new text from an allowed app. Magpie skips items copied while it wasn’t monitoring.</p></details>
+            <details><summary>Why does Return only copy?</summary><p>Check for “↩ Paste” in the test build’s footer. When access is unavailable or there’s no previous app to target, use <kbd>⌘V</kbd> in the destination. If focus changes before delivery, Magpie cancels the paste.</p></details>
+            <details><summary>Which version am I using?</summary><p>Open <strong>Settings → About</strong>. The GitHub edition checks for updates in <strong>Settings → General</strong>. A test build may have features the public download doesn’t include yet.</p></details>
+            <a class="back" href="#practice-title">Back to the example ↑</a>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap footer"><p><a href="./">Magpie home</a> · <a href="https://github.com/Good-Feels/magpie/releases/latest">Latest release</a></p></footer>
+</body>
+</html>
